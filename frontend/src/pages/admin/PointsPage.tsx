@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { useNetwork } from '../../lib/queries';
-import { circuitColor, circuitOf, pointTitle } from '../../lib/network';
+import { circuitColor, circuitOf, matchesPoint, pointTitle } from '../../lib/network';
 import { fullDate, isFresh, timeAgo } from '../../lib/format';
 import { PointPanel, type Coords } from '../../components/PointPanel';
 
@@ -14,9 +14,7 @@ export function PointsPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return points;
-    return points.filter((p) =>
-      [pointTitle(p, idx), p.name, p.content, p.address ?? '', p.inventoryId ?? ''].some((t) => t.toLowerCase().includes(q)),
-    );
+    return points.filter((p) => matchesPoint(p, idx, q));
   }, [points, query, idx]);
 
   const selectedPoint = selected ? points.find((p) => p.id === selected.id) ?? null : null;

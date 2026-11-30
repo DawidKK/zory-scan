@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Plus, Search } from 'lucide-react';
 import { useNetwork } from '../../lib/queries';
-import { cabinetLabel, toRoman } from '../../lib/network';
+import { cabinetLabel, matchesCabinet, toRoman } from '../../lib/network';
 import { CabinetPanel } from '../../components/CabinetPanel';
 import type { Coords } from '../../components/PointPanel';
 
@@ -14,11 +14,7 @@ export function CabinetsPage() {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return cabinets;
-    return cabinets.filter((c) =>
-      [cabinetLabel(c), c.name, c.notes, c.address ?? '', ...c.circuits.map((o) => o.description)].some((t) =>
-        t.toLowerCase().includes(q),
-      ),
-    );
+    return cabinets.filter((c) => matchesCabinet(c, q));
   }, [cabinets, query]);
 
   const selectedCabinet = selected ? cabinets.find((c) => c.id === selected.id) ?? null : null;

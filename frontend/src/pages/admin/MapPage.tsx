@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PenLine, X } from 'lucide-react';
+import { PenLine, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useNetwork, useScans } from '../../lib/queries';
 import { deviceLabel, fullDate, isFresh, timeAgo } from '../../lib/format';
@@ -13,6 +13,8 @@ import {
   circuitLabel,
   descendants,
   feedOrigin,
+  matchesCabinet,
+  matchesPoint,
   pathFromCabinet,
   pointTitle,
   suggestNumber,
@@ -175,6 +177,7 @@ export function MapPage() {
   const [addMode, setAddMode] = useState<AddMode>('point');
   const [draw, setDraw] = useState<Draw>(null);
   const [pick, setPick] = useState<((p: Point) => void) | null>(null);
+  const [query, setQuery] = useState('');
 
   const [showHeat, setShowHeat] = usePref<boolean>('zs_map_heat', false);
   const [showLines, setShowLines] = usePref<boolean>('zs_map_lines', true);
@@ -209,17 +212,29 @@ export function MapPage() {
     selection?.kind === 'cabinet' && selection.mode === 'edit' ? idx.cabinets.get(selection.id) ?? null : null;
   const selectedId = selection && selection.mode === 'edit' ? selection.id : null;
 
-  // Podświetlenie: droga zasilania i słupy zasilane z zaznaczonego / obwody zaznaczonej szafy / rysowany obwód.
-  const highlight = useMemo(() => {
-    if (draw) return { circuits: new Set([draw.circuitId]), points: null as Set<string> | null };
+  // Podświetlenie: droga zasilania i słupy zasilane z zaznaczonego / obwody zaznaczonej szafy / rysowany obwód /
+  // wyniki wyszukiwania (zaznaczenie ma pierwszeństwo przed wyszukiwaniem).
+  const q = query.trim().toLowerCase();
+  const highlight = useMemo((): {
+    circuits: Set<string> | null;
+    points: Set<string> | null;
+    cabinets?: Set<string>;
+  } | null => {
+    if (draw) return { circuits: new Set([draw.circuitId]), points: null };
     if (selectedPoint?.circuitId && idx.circuits.has(selectedPoint.circuitId)) {
       const set = descendants(selectedPoint.id, idx);
       for (const p of pathFromCabinet(selectedPoint, idx)) set.add(p.id);
       return { circuits: null, points: set };
     }
     if (selectedCabinet) return { circuits: new Set(selectedCabinet.circuits.map((c) => c.id)), points: null };
+    if (q)
+      return {
+        circuits: null,
+        points: new Set(points.filter((p) => matchesPoint(p, idx, q)).map((p) => p.id)),
+        cabinets: new Set(cabinets.filter((c) => matchesCabinet(c, q)).map((c) => c.id)),
+      };
     return null;
-  }, [draw, selectedPoint, selectedCabinet, idx]);
+  }, [draw, selectedPoint, selectedCabinet, idx, q, points, cabinets]);
 
   const isHighlighted = (p: Point) =>
     !highlight ||
@@ -427,6 +442,18 @@ export function MapPage() {
           {isLoading ? '…' : `${cabinets.length} SOU · ${points.length} słupów`}
         </span>
         <span className="spacer" />
+        <label className="search">
+          <Search size={14} strokeWidth={1.75} />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && setQuery('')}
+            placeholder="Szukaj szaf / słupów"
+            aria-label="Szukaj szaf i słupów na mapie"
+          />
+        </label>
+        <span className="spacer" />
         <span className="topbar-hint">Kliknij na mapie, aby dodać</span>
         <div className="segmented" role="group" aria-label="Co dodaje kliknięcie na mapie">
           <button
@@ -481,12 +508,14 @@ export function MapPage() {
             {visibleCabinets.map((c) => {
               const isSelected = selection?.kind === 'cabinet' && selection.mode === 'edit' && selection.id === c.id;
               const pos: [number, number] = isSelected ? [selection.coords.lat, selection.coords.lng] : [c.lat, c.lng];
-              const dim = !!highlight && !c.circuits.some((x) => highlight.circuits?.has(x.id) || false) && !isSelected;
+              const dim = highlight?.cabinets
+                ? !highlight.cabinets.has(c.id)
+                : !!highlight && !highlight.points && !c.circuits.some((x) => highlight.circuits?.has(x.id)) && !isSelected;
               return (
                 <Marker
                   key={c.id}
                   position={pos}
-                  icon={souIcon(isSelected ? 'selected' : 'normal', dim && !highlight?.points)}
+                  icon={souIcon(isSelected ? 'selected' : 'normal', dim)}
                   draggable={isSelected}
                   zIndexOffset={isSelected ? 1100 : 500}
                   eventHandlers={{ click: () => onCabinetClick(c), ...(isSelected ? dragHandlers : {}) }}

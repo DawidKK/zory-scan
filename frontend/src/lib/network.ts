@@ -124,6 +124,16 @@ export function pointTitle(p: Point, idx: NetworkIndex): string {
 }
 
 /** Słupy od szafy do podanego (włącznie). */
+/** Wyszukiwanie słupa po oznaczeniu, opisie, treści, adresie i nr. inwentarzowym. `q` małymi literami. */
+export const matchesPoint = (p: Point, idx: NetworkIndex, q: string) =>
+  [pointTitle(p, idx), p.name, p.content, p.address ?? '', p.inventoryId ?? ''].some((t) => t.toLowerCase().includes(q));
+
+/** Wyszukiwanie szafy po oznaczeniu, opisie, notatkach, adresie i opisach obwodów. `q` małymi literami. */
+export const matchesCabinet = (c: Cabinet, q: string) =>
+  [cabinetLabel(c), c.name, c.notes, c.address ?? '', ...c.circuits.map((o) => o.description)].some((t) =>
+    t.toLowerCase().includes(q),
+  );
+
 export function pathFromCabinet(p: Point, idx: NetworkIndex): Point[] {
   const path: Point[] = [];
   const seen = new Set<string>();
