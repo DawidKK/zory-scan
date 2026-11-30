@@ -117,6 +117,10 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   linie, numery, heatmapa skanów.
 - **Tryb rysowania obwodu** (ołówek przy obwodzie): każde kliknięcie mapy tworzy słup z podpowiedzianym numerem i fazą;
   kliknięcie słupa obwodu zaczyna od niego odgałęzienie; „Od szafy” zaczyna nową linię z szafy; Esc kończy.
+- **Widoczność słupów:** domyślnie mapa pokazuje tylko szafy SOU. Zaznaczenie szafy, jej słupa albo rysowanie obwodu
+  pokazuje słupy **tej jednej szafy** (aktywna szafa zostaje po zamknięciu panelu; kolejne Esc ją czyści). Widoczne są też
+  zaznaczony słup i wyniki wyszukiwania. Checkbox „Słupy zawsze widoczne” pokazuje całą sieć. Filtr zakresu
+  (konkretna szafa / nieprzypisane) ma pierwszeństwo. Drzewo sieci startuje zwinięte do poziomu SOU.
 - **Wyszukiwarka na mapie** (górna belka): wyniki (szafy i słupy) zostają w kolorze, reszta się wyszarza, tak jak przy
   zaznaczeniu. Zaznaczenie obiektu ma pierwszeństwo przed wyszukiwaniem. Esc czyści pole.
 - **Wskazanie poprzednika:** przycisk „Wskaż” w formularzu słupa, potem kliknięcie słupa na mapie (ustawia też szafę i obwód).
@@ -162,7 +166,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
-- **2026-11-30:** wyszukiwarka szaf i słupów na mapie; lista szaf SOU z wyszukiwaniem; szafa: własność i eksploatacja; oprawa: typ LED / sodowa / inne.
+- **2026-11-30:** domyślnie na mapie tylko szafy (słupy po wybraniu szafy, checkbox „Słupy zawsze widoczne”); wyszukiwarka szaf i słupów na mapie; lista szaf SOU z wyszukiwaniem; szafa: własność i eksploatacja; oprawa: typ LED / sodowa / inne.
 
 - **2026-11-24:** sieć oświetleniowa: szafy SOU, obwody, słupy w drzewie zasilania, oprawy z fazami, numeracja
   eksploatacyjna, linie na mapie, tryb rysowania, drzewo sieci, dane w skanerze, seed danych pokazowych dla Żor.
