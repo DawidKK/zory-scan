@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ChevronRight, PenLine } from 'lucide-react';
 import {
   cabinetLabel,
@@ -13,6 +13,8 @@ interface Props {
   idx: NetworkIndex;
   cabinets: Cabinet[];
   selectedId: string | null;
+  /** Szafa aktywna na mapie: rozwija się automatycznie. */
+  activeCabinetId: string | null;
   /** Obwód aktualnie rysowany na mapie. */
   drawingCircuitId: string | null;
   onSelectPoint: (p: Point) => void;
@@ -24,19 +26,27 @@ export function NetworkTree({
   idx,
   cabinets,
   selectedId,
+  activeCabinetId,
   drawingCircuitId,
   onSelectPoint,
   onSelectCabinet,
   onDrawCircuit,
 }: Props) {
+  // Szafy i „Nieprzypisane” startują zwinięte (open), obwody rozwinięte (collapsed).
+  const [open, setOpen] = useState<Set<string>>(new Set());
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
-  const toggle = (id: string) =>
-    setCollapsed((s) => {
-      const next = new Set(s);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
+  const flip = (s: Set<string>, id: string) => {
+    const next = new Set(s);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    return next;
+  };
+  const toggle = (id: string) => setCollapsed((s) => flip(s, id));
+  const toggleOpen = (id: string) => setOpen((s) => flip(s, id));
+
+  useEffect(() => {
+    if (activeCabinetId) setOpen((s) => (s.has(activeCabinetId) ? s : new Set(s).add(activeCabinetId)));
+  }, [activeCabinetId]);
 
   if (cabinets.length === 0 && idx.unassigned.length === 0) {
     return <div className="empty">Brak szaf i słupów. Dodaj szafę SOU na mapie.</div>;
@@ -45,13 +55,13 @@ export function NetworkTree({
   return (
     <div className="tree" role="tree">
       {cabinets.map((cab) => {
-        const open = !collapsed.has(cab.id);
+        const isOpen = open.has(cab.id);
         const poles = cab.circuits.reduce((n, c) => n + (idx.byCircuit.get(c.id)?.length ?? 0), 0);
         return (
-          <div key={cab.id} role="treeitem" aria-expanded={open}>
+          <div key={cab.id} role="treeitem" aria-expanded={isOpen}>
             <div className={`tree-row tree-cabinet ${selectedId === cab.id ? 'tree-row-active' : ''}`}>
-              <button className="tree-toggle" onClick={() => toggle(cab.id)} aria-label={open ? 'Zwiń' : 'Rozwiń'}>
-                <ChevronRight size={14} strokeWidth={1.75} className={open ? 'tree-chevron-open' : ''} />
+              <button className="tree-toggle" onClick={() => toggleOpen(cab.id)} aria-label={isOpen ? 'Zwiń' : 'Rozwiń'}>
+                <ChevronRight size={14} strokeWidth={1.75} className={isOpen ? 'tree-chevron-open' : ''} />
               </button>
               <button className="tree-label" onClick={() => onSelectCabinet(cab)}>
                 <span className="sou-swatch" />
@@ -61,7 +71,7 @@ export function NetworkTree({
               <span className="tree-count tabular">{poles}</span>
             </div>
 
-            {open &&
+            {isOpen &&
               cab.circuits.map((c) => {
                 const key = `c:${c.id}`;
                 const cOpen = !collapsed.has(key);
@@ -121,13 +131,13 @@ export function NetworkTree({
       })}
 
       {idx.unassigned.length > 0 && (
-        <div role="treeitem" aria-expanded={!collapsed.has('unassigned')}>
+        <div role="treeitem" aria-expanded={open.has('unassigned')}>
           <div className="tree-row tree-cabinet">
-            <button className="tree-toggle" onClick={() => toggle('unassigned')} aria-label="Rozwiń">
+            <button className="tree-toggle" onClick={() => toggleOpen('unassigned')} aria-label="Rozwiń">
               <ChevronRight
                 size={14}
                 strokeWidth={1.75}
-                className={!collapsed.has('unassigned') ? 'tree-chevron-open' : ''}
+                className={open.has('unassigned') ? 'tree-chevron-open' : ''}
               />
             </button>
             <span className="tree-label tree-label-static">
@@ -135,7 +145,7 @@ export function NetworkTree({
             </span>
             <span className="tree-count tabular">{idx.unassigned.length}</span>
           </div>
-          {!collapsed.has('unassigned') &&
+          {open.has('unassigned') &&
             idx.unassigned.map((p) => (
               <button
                 key={p.id}

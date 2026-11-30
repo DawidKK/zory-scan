@@ -182,17 +182,15 @@ export function MapPage() {
   const [showHeat, setShowHeat] = usePref<boolean>('zs_map_heat', false);
   const [showLines, setShowLines] = usePref<boolean>('zs_map_lines', true);
   const [showLabels, setShowLabels] = usePref<boolean>('zs_map_labels', true);
+  const [alwaysPoles, setAlwaysPoles] = usePref<boolean>('zs_map_poles', false);
+  /** Szafa, której słupy widać, gdy „Słupy zawsze widoczne” jest wyłączone. Zostaje po zamknięciu panelu. */
+  const [activeCabinetId, setActiveCabinetId] = useState<string | null>(null);
   const [scope, setScope] = usePref<string>('zs_map_scope', 'all');
   const [sideTab, setSideTab] = usePref<string>('zs_map_side', 'network');
 
   // Zakres widoczności: cała sieć / jedna szafa / nieprzypisane.
   const scopeValid = scope === 'all' || scope === 'unassigned' || idx.cabinets.has(scope);
   const activeScope = scopeValid ? scope : 'all';
-  const visiblePoints = useMemo(() => {
-    if (activeScope === 'all') return points;
-    if (activeScope === 'unassigned') return idx.unassigned;
-    return points.filter((p) => p.circuitId && idx.circuits.get(p.circuitId)?.cabinetId === activeScope);
-  }, [activeScope, points, idx]);
   const visibleCabinets = useMemo(
     () => (activeScope === 'all' ? cabinets : cabinets.filter((c) => c.id === activeScope)),
     [activeScope, cabinets],
@@ -215,6 +213,16 @@ export function MapPage() {
   // Podświetlenie: droga zasilania i słupy zasilane z zaznaczonego / obwody zaznaczonej szafy / rysowany obwód /
   // wyniki wyszukiwania (zaznaczenie ma pierwszeństwo przed wyszukiwaniem).
   const q = query.trim().toLowerCase();
+  const found = useMemo(
+    () =>
+      q
+        ? {
+            points: new Set(points.filter((p) => matchesPoint(p, idx, q)).map((p) => p.id)),
+            cabinets: new Set(cabinets.filter((c) => matchesCabinet(c, q)).map((c) => c.id)),
+          }
+        : null,
+    [q, points, cabinets, idx],
+  );
   const highlight = useMemo((): {
     circuits: Set<string> | null;
     points: Set<string> | null;
@@ -227,14 +235,30 @@ export function MapPage() {
       return { circuits: null, points: set };
     }
     if (selectedCabinet) return { circuits: new Set(selectedCabinet.circuits.map((c) => c.id)), points: null };
-    if (q)
-      return {
-        circuits: null,
-        points: new Set(points.filter((p) => matchesPoint(p, idx, q)).map((p) => p.id)),
-        cabinets: new Set(cabinets.filter((c) => matchesCabinet(c, q)).map((c) => c.id)),
-      };
+    if (found) return { circuits: null, ...found };
     return null;
-  }, [draw, selectedPoint, selectedCabinet, idx, q, points, cabinets]);
+  }, [draw, selectedPoint, selectedCabinet, idx, found]);
+
+  // Zaznaczenie szafy, jej słupa albo rysowanie obwodu ustawia szafę aktywną.
+  const cabinetOf = useCallback(
+    (circuitId: string | null | undefined) => (circuitId ? idx.circuits.get(circuitId)?.cabinetId : undefined),
+    [idx],
+  );
+  const selectedCabinetId = selectedCabinet?.id ?? cabinetOf(selectedPoint?.circuitId) ?? cabinetOf(draw?.circuitId);
+  useEffect(() => {
+    if (selectedCabinetId) setActiveCabinetId(selectedCabinetId);
+  }, [selectedCabinetId]);
+
+  // Widoczne słupy: filtr zakresu, a przy „Cała sieć” bez „Słupy zawsze widoczne”: słupy aktywnej szafy,
+  // zaznaczony słup i wyniki wyszukiwania.
+  const visiblePoints = useMemo(() => {
+    if (activeScope === 'unassigned') return idx.unassigned;
+    if (activeScope !== 'all') return points.filter((p) => cabinetOf(p.circuitId) === activeScope);
+    if (alwaysPoles) return points;
+    return points.filter(
+      (p) => p.id === selectedId || cabinetOf(p.circuitId) === activeCabinetId || found?.points.has(p.id),
+    );
+  }, [activeScope, alwaysPoles, points, idx, cabinetOf, selectedId, activeCabinetId, found]);
 
   const isHighlighted = (p: Point) =>
     !highlight ||
@@ -367,10 +391,12 @@ export function MapPage() {
       if (e.key !== 'Escape') return;
       if (pick) setPick(null);
       else if (draw) setDraw(null);
+      // panel zamyka się sam; dopiero kolejne Esc chowa słupy aktywnej szafy
+      else if (!selection) setActiveCabinetId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pick, draw]);
+  }, [pick, draw, selection]);
 
   const setCoords = useCallback((coords: Coords) => setSelection((s) => (s ? { ...s, coords } : s)), []);
 
@@ -641,6 +667,10 @@ export function MapPage() {
                 <option value="unassigned">Nieprzypisane słupy</option>
               </select>
             </label>
+            <label className="map-filter" title="Wyłączone: widać szafy, a słupy tylko wybranej szafy">
+              <input type="checkbox" checked={alwaysPoles} onChange={(e) => setAlwaysPoles(e.target.checked)} />
+              Słupy zawsze widoczne
+            </label>
             <label className="map-filter">
               <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} />
               Linie kablowe
@@ -690,6 +720,7 @@ export function MapPage() {
                   idx={idx}
                   cabinets={cabinets}
                   selectedId={selectedId}
+                  activeCabinetId={activeCabinetId}
                   drawingCircuitId={draw?.circuitId ?? null}
                   onSelectPoint={(p) => (draw || pick ? onPointClick(p) : selectPoint(p, true))}
                   onSelectCabinet={(c) => {
