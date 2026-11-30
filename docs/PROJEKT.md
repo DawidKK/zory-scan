@@ -111,8 +111,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 6. Interfejs (najważniejsze zachowania)
 
-- **Kolory:** szafa SOU = **niebieski** (wyłącznie dla szaf), słup/oprawa = **czerwony**,
-  linie obwodów = osobna paleta **bez czerwieni i niebieskiego** (kolor wynika z numeru obwodu). Szczegóły w DESIGN.md.
+- **Kolory:** szafa SOU = **niebieski** (wyłącznie dla szaf), słup = **kolor jego obwodu** (jak linia kabla),
+  słup bez obwodu = **czerwony**. Paleta obwodów jest **bez czerwieni i niebieskiego** (kolor wynika z numeru obwodu). Szczegóły w DESIGN.md.
 - **Mapa:** przełącznik „Słup / SOU” decyduje, co tworzy kliknięcie. Po kliknięciu słupa podświetla się droga od szafy
   i słupy zasilane dalej. Numery słupów są widoczne od przybliżenia 17. Filtry: zakres (cała sieć / szafa / nieprzypisane),
   linie, numery, heatmapa skanów.
@@ -151,6 +151,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Numer zapisany w bazie, tylko podpowiadany | zgodność z fizycznymi tabliczkami; przenumerowanie ma być osobną, świadomą akcją |
 | 2026-11-24 | Obwody numerowane liczbą, wyświetlane rzymsko (`I`, `II`) | zgodnie z praktyką na schematach (`84/I/…`) |
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
+| 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
@@ -167,6 +168,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-11-30:** pinezki słupów (mapa, drzewo) w kolorze obwodu.
 - **2026-11-30:** szafa: moc przyłączeniowa i typ zegara (pola tekstowe).
 - **2026-11-30:** domyślnie na mapie tylko szafy (słupy po wybraniu szafy, checkbox „Słupy zawsze widoczne”); wyszukiwarka szaf i słupów na mapie; lista szaf SOU z wyszukiwaniem; szafa: własność i eksploatacja; oprawa: typ LED / sodowa / inne.
 

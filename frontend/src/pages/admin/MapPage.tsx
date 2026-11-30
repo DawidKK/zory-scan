@@ -62,15 +62,21 @@ const LABEL_ZOOM = 17;
 
 /* ---------- Znaczniki ---------- */
 
-// Słup (oprawa): czerwona pinezka. Kolor sterowany klasą CSS (.pin-body).
+// Słup (oprawa): pinezka w kolorze obwodu (zmienna --pin); bez obwodu czerwona (CSS).
 const PIN_SVG =
   '<svg width="26" height="34" viewBox="-1 -1 26 34" aria-hidden="true">' +
   '<path class="pin-body" d="M12 0C5.4 0 0 5.3 0 11.9 0 20.8 12 32 12 32s12-11.2 12-20.1C24 5.3 18.6 0 12 0z"/>' +
   '<circle class="pin-eye" cx="12" cy="12" r="4.5"/></svg>';
 
 const poleIcons = new Map<string, L.DivIcon>();
-function poleIcon(state: 'normal' | 'fresh' | 'selected' | 'draft', planned: boolean, count: number, dim: boolean) {
-  const key = `${state}|${planned}|${count}|${dim}`;
+function poleIcon(
+  state: 'normal' | 'fresh' | 'selected' | 'draft',
+  planned: boolean,
+  count: number,
+  dim: boolean,
+  color?: string,
+) {
+  const key = `${state}|${planned}|${count}|${dim}|${color ?? ''}`;
   let icon = poleIcons.get(key);
   if (!icon) {
     const cls = ['pin', state !== 'normal' && `pin-${state}`, planned && 'pin-planned', dim && 'pin-dim']
@@ -79,7 +85,7 @@ function poleIcon(state: 'normal' | 'fresh' | 'selected' | 'draft', planned: boo
     const badge = count > 1 ? `<span class="pin-count">${count}</span>` : '';
     icon = L.divIcon({
       className: '',
-      html: `<span class="${cls}">${PIN_SVG}${badge}</span>`,
+      html: `<span class="${cls}"${color ? ` style="--pin:${color}"` : ''}>${PIN_SVG}${badge}</span>`,
       iconSize: [26, 34],
       iconAnchor: [13, 33],
     });
@@ -564,11 +570,15 @@ export function MapPage() {
               const pos: [number, number] = isSelected ? [selection.coords.lat, selection.coords.lng] : [p.lat, p.lng];
               const state = isSelected ? 'selected' : draw?.fromId === p.id ? 'selected' : isFresh(p.lastScanAt) ? 'fresh' : 'normal';
               const title = pointTitle(p, idx);
+              const circuit = p.circuitId ? idx.circuits.get(p.circuitId) : undefined;
               return (
                 <Marker
                   key={p.id}
                   position={pos}
-                  icon={poleIcon(state, p.status === 'planned', p.fixtures.length, !isHighlighted(p) && !isSelected)}
+                  icon={poleIcon(state, p.status === 'planned', p.fixtures.length,
+                    !isHighlighted(p) && !isSelected,
+                    circuit && circuitColor(circuit.number),
+                  )}
                   draggable={isSelected}
                   zIndexOffset={isSelected ? 1000 : 0}
                   eventHandlers={{ click: () => onPointClick(p), ...(isSelected ? dragHandlers : {}) }}

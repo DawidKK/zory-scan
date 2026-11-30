@@ -516,11 +516,11 @@
   display: block;
 }
 .pin-body {
-  fill: var(--brand-red);
+  fill: var(--pin, var(--brand-red));
   stroke: #fff;
   stroke-width: 1.5;
 }
-/* Zaznaczony: ciemniejsza czerwień i większa pinezka (od dolnego czubka) */
+/* Zaznaczony: ciemniejszy kolor i większa pinezka (od dolnego czubka) */
 .pin-selected {
   transform: scale(1.2);
   transform-origin: 50% 100%;
@@ -528,8 +528,8 @@
 .pin-selected:hover {
   transform: scale(1.2) translateY(-2px);
 }
-.pin-selected .pin-body {
-  fill: #9e2a22;
+.pin-selected svg {
+  filter: brightness(0.75);
 }
 .pin-draft .pin-body {
   stroke-dasharray: 3 2;
@@ -946,15 +946,15 @@
 .pin-eye {
   fill: #fff;
 }
-/* Słup projektowany: biała pinezka z czerwonym obrysem (jak „proj.” na schematach) */
+/* Słup projektowany: biała pinezka z obrysem w kolorze obwodu (jak „proj.” na schematach) */
 .pin-planned .pin-body {
   fill: #fff;
-  stroke: var(--brand-red);
+  stroke: var(--pin, var(--brand-red));
   stroke-width: 2;
   stroke-dasharray: 4 2;
 }
 .pin-planned .pin-eye {
-  fill: var(--brand-red);
+  fill: var(--pin, var(--brand-red));
 }
 .pin-dim {
   opacity: 0.4;
@@ -1304,11 +1304,11 @@ button.tree-row {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--brand-red);
+  background: var(--pin, var(--brand-red));
 }
 .tree-pole-planned {
   background: none;
-  box-shadow: inset 0 0 0 1.5px var(--brand-red);
+  box-shadow: inset 0 0 0 1.5px var(--pin, var(--brand-red));
 }
 .btn-xs {
   width: 22px;

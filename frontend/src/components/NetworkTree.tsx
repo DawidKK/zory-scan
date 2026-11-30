@@ -113,7 +113,10 @@ export function NetworkTree({
                           style={{ paddingLeft: 52 + depth * 14 }}
                           onClick={() => onSelectPoint(point)}
                         >
-                          <span className={`tree-pole-dot ${point.status === 'planned' ? 'tree-pole-planned' : ''}`} />
+                          <span
+                            className={`tree-pole-dot ${point.status === 'planned' ? 'tree-pole-planned' : ''}`}
+                            style={{ '--pin': circuitColor(c.number) } as React.CSSProperties}
+                          />
                           <span className="tree-title tabular">{point.number ?? '?'}</span>
                           {point.fixtures.length > 0 && (
                             <span className="tree-meta tabular">

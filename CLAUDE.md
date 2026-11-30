@@ -34,8 +34,8 @@ cd backend && npm run db:seed -- --reset   # dane pokazowe (fikcyjna sieć w Żo
 ## Zasady pracy
 
 - UI, komunikaty błędów API i dokumentacja **po polsku**. W UI mówimy „słup”, nie „punkt”.
-- Trzymaj się DESIGN.md (Linear-like, gęsto, bez gradientów). Niebieski tylko dla SOU, czerwony dla słupów,
-  palety obwodów bez czerwieni i niebieskiego.
+- Trzymaj się DESIGN.md (Linear-like, gęsto, bez gradientów). Niebieski tylko dla SOU, słupy w kolorze obwodu
+  (czerwony = słup bez obwodu), palety obwodów bez czerwieni i niebieskiego.
 - Reguły domeny walidujemy w API (nie tylko w formularzu). Nie przenumerowujemy słupów automatycznie.
 - Zmiana schematu: edytuj `schema.ts` → `npm run db:generate` → commit pliku SQL. Nie edytuj wygenerowanych migracji ręcznie.
 - Lokalna baza (`backend/local.db`) i produkcyjna (Turso) to **osobne bazy**. Nie uruchamiaj niczego na produkcji
