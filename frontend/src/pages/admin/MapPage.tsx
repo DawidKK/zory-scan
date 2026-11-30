@@ -290,7 +290,7 @@ export function MapPage() {
         status: 'existing',
         cableLength: null,
         cableType: null,
-        fixtures: [{ suffix: null, phase: suggestPhase(fromId, idx), powerW: null, model: '' }],
+        fixtures: [{ suffix: null, phase: suggestPhase(fromId, idx), powerW: null, type: null, model: '' }],
       }),
     onSuccess: (saved) => {
       // Od razu do cache, żeby kolejna podpowiedź numeru uwzględniła nowy słup.

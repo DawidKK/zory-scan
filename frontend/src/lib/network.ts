@@ -1,5 +1,5 @@
 import { distanceMeters } from './geo';
-import type { Cabinet, Circuit, Phase, Point } from './types';
+import type { Cabinet, Circuit, Fixture, FixtureType, Operation, Ownership, Phase, Point } from './types';
 
 /* ---------- Formatowanie ---------- */
 
@@ -26,6 +26,22 @@ export const CIRCUIT_COLORS = ['#E08A1E', '#2A9AA3', '#3E9650', '#8C7F22', '#9A5
 export const circuitColor = (n: number) => CIRCUIT_COLORS[(Math.max(1, n) - 1) % CIRCUIT_COLORS.length];
 
 export const PHASES: Phase[] = ['L1', 'L2', 'L3'];
+export const FIXTURE_TYPES: { value: FixtureType; label: string }[] = [
+  { value: 'led', label: 'LED' },
+  { value: 'sodium', label: 'Sodowa' },
+  { value: 'other', label: 'Inne' },
+];
+/** Krótki opis typu oprawy, np. „LED” albo opis wpisany przy „inne”. */
+export const fixtureTypeText = (f: Pick<Fixture, 'type' | 'model'>) =>
+  f.type === 'other' ? f.model || 'Inne' : (FIXTURE_TYPES.find((t) => t.value === f.type)?.label ?? f.model);
+export const OWNERSHIPS: { value: Ownership; label: string }[] = [
+  { value: 'city', label: 'Gmina Miejska Żory' },
+  { value: 'foreign', label: 'Obca' },
+];
+export const OPERATIONS: { value: Operation; label: string }[] = [
+  { value: 'own', label: 'Własna' },
+  { value: 'foreign', label: 'Obca' },
+];
 export const nextPhase = (p: Phase | null | undefined): Phase => (p ? PHASES[(PHASES.indexOf(p) + 1) % 3] : 'L1');
 
 /** Porównanie numerów słupów po segmentach: 2 < 8 < 8/1 < 8/2 < 8/2/1 < 9 < 10. */

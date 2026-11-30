@@ -12,6 +12,7 @@ import {
   compareNumbers,
   descendants,
   feedOrigin,
+  FIXTURE_TYPES,
   nextPhase,
   nextSuffix,
   PHASES,
@@ -60,6 +61,7 @@ const toRow = (f: FixtureInput): FixtureRow => ({
   suffix: f.suffix,
   phase: f.phase,
   powerW: f.powerW,
+  type: f.type,
   model: f.model,
 });
 
@@ -101,7 +103,7 @@ export function PointPanel({
   const [fixtures, setFixtures] = useState<FixtureRow[]>(() =>
     point
       ? point.fixtures.map(toRow)
-      : [toRow({ suffix: null, phase: suggestPhase(initialParent, idx), powerW: null, model: '' })],
+      : [toRow({ suffix: null, phase: suggestPhase(initialParent, idx), powerW: null, type: null, model: '' })],
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,7 +202,7 @@ export function PointPanel({
       const suffix = list.length ? nextSuffix(withSuffixes.map((f) => f.suffix)) : null;
       return [
         ...withSuffixes,
-        toRow({ suffix, phase, powerW: template?.powerW ?? null, model: template?.model ?? '' }),
+        toRow({ suffix, phase, powerW: template?.powerW ?? null, type: template?.type ?? null, model: template?.model ?? '' }),
       ];
     });
   }
@@ -420,7 +422,7 @@ export function PointPanel({
                 <span>Indeks</span>
                 <span>Faza</span>
                 <span>Moc W</span>
-                <span>Typ / model</span>
+                <span>Typ</span>
                 <span />
               </div>
               {fixtures.map((f) => (
@@ -455,14 +457,19 @@ export function PointPanel({
                     placeholder="—"
                     aria-label="Moc w watach"
                   />
-                  <input
-                    className="input input-sm"
-                    value={f.model}
-                    onChange={(e) => updateFixture(f.key, { model: e.target.value })}
-                    placeholder="np. LED"
-                    maxLength={200}
-                    aria-label="Typ oprawy"
-                  />
+                  <div className="radios" role="radiogroup" aria-label="Typ oprawy">
+                    {FIXTURE_TYPES.map((t) => (
+                      <label key={t.value} className="radio">
+                        <input
+                          type="radio"
+                          name={`fixture-type-${f.key}`}
+                          checked={f.type === t.value}
+                          onChange={() => updateFixture(f.key, { type: t.value })}
+                        />
+                        {t.label}
+                      </label>
+                    ))}
+                  </div>
                   <button
                     type="button"
                     className="btn btn-ghost btn-icon btn-sm"
@@ -471,6 +478,16 @@ export function PointPanel({
                   >
                     <X size={14} strokeWidth={1.75} />
                   </button>
+                  {f.type === 'other' && (
+                    <input
+                      className="input input-sm fixture-model"
+                      value={f.model}
+                      onChange={(e) => updateFixture(f.key, { model: e.target.value })}
+                      placeholder="Jaki typ? (opcjonalnie)"
+                      maxLength={200}
+                      aria-label="Opis typu oprawy"
+                    />
+                  )}
                 </div>
               ))}
             </div>

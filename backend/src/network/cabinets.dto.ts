@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsIn,
   IsInt,
   IsLatitude,
   IsLongitude,
@@ -14,6 +15,7 @@ import {
   MinLength,
   ValidateNested,
 } from 'class-validator';
+import { OPERATIONS, OWNERSHIPS, type Operation, type Ownership } from '../db/schema';
 
 export class CircuitInputDto {
   /** Brak id = nowy obwód. */
@@ -54,6 +56,14 @@ export class CreateCabinetDto {
   @MaxLength(5000)
   notes?: string;
 
+  @IsOptional()
+  @IsIn(OWNERSHIPS)
+  ownership?: Ownership | null;
+
+  @IsOptional()
+  @IsIn(OPERATIONS)
+  operation?: Operation | null;
+
   /** Pełna lista obwodów szafy (tworzenie / synchronizacja). */
   @IsOptional()
   @IsArray()
@@ -87,6 +97,14 @@ export class UpdateCabinetDto {
   @IsString()
   @MaxLength(5000)
   notes?: string;
+
+  @IsOptional()
+  @IsIn(OWNERSHIPS)
+  ownership?: Ownership | null;
+
+  @IsOptional()
+  @IsIn(OPERATIONS)
+  operation?: Operation | null;
 
   /** Jeśli podane: obwody spoza listy zostaną usunięte (ich słupy staną się nieprzypisane). */
   @IsOptional()

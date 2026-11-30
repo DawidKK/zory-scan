@@ -14,6 +14,11 @@ const updatedAt = () =>
     .notNull()
     .$defaultFn(() => new Date());
 
+export const OWNERSHIPS = ['city', 'foreign'] as const;
+export type Ownership = (typeof OWNERSHIPS)[number];
+export const OPERATIONS = ['own', 'foreign'] as const;
+export type Operation = (typeof OPERATIONS)[number];
+
 /** Szafa oświetlenia ulicznego (SOU) — punkt zasilania i sterowania obwodami. */
 export const cabinets = sqliteTable('cabinets', {
   id: id(),
@@ -25,6 +30,10 @@ export const cabinets = sqliteTable('cabinets', {
   lng: real('lng').notNull(),
   address: text('address'),
   notes: text('notes').notNull().default(''),
+  /** Własność: Gmina Miejska Żory albo obca. null = nie określono. */
+  ownership: text('ownership', { enum: OWNERSHIPS }),
+  /** Eksploatacja: własna albo obca. null = nie określono. */
+  operation: text('operation', { enum: OPERATIONS }),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -80,6 +89,8 @@ export const points = sqliteTable(
 
 export const PHASES = ['L1', 'L2', 'L3'] as const;
 export type Phase = (typeof PHASES)[number];
+export const FIXTURE_TYPES = ['led', 'sodium', 'other'] as const;
+export type FixtureType = (typeof FIXTURE_TYPES)[number];
 
 /** Oprawa oświetleniowa zamontowana na słupie (może ich być kilka: 15a, 15b). */
 export const fixtures = sqliteTable(
@@ -93,7 +104,9 @@ export const fixtures = sqliteTable(
     suffix: text('suffix'),
     phase: text('phase', { enum: PHASES }),
     powerW: integer('power_w'),
-    /** Typ / model oprawy, np. "LED 36W". */
+    /** Typ oprawy. null = nie określono. */
+    type: text('type', { enum: FIXTURE_TYPES }),
+    /** Opis typu, tylko dla type = 'other' (np. "metalohalogenkowa"). */
     model: text('model').notNull().default(''),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),

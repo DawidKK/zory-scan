@@ -7,7 +7,7 @@ import { clearToken } from '../../lib/auth';
 import { parsePointId } from '../../lib/qr';
 import type { ScanResult } from '../../lib/types';
 import { LogoMark } from '../../components/Logo';
-import { toRoman } from '../../lib/network';
+import { fixtureTypeText, toRoman } from '../../lib/network';
 
 type State =
   | { kind: 'scanning' }
@@ -170,7 +170,7 @@ export function ScannerPage() {
                 {state.result.fixtures.map((f, i) => (
                   <li key={i} className="tabular">
                     <span>Oprawa {f.suffix ?? (state.result.fixtures.length > 1 ? i + 1 : '')}</span>
-                    <span>{[f.phase, f.powerW != null ? `${f.powerW} W` : null, f.model].filter(Boolean).join(' · ') || '—'}</span>
+                    <span>{[f.phase, f.powerW != null ? `${f.powerW} W` : null, fixtureTypeText(f)].filter(Boolean).join(' · ') || '—'}</span>
                   </li>
                 ))}
               </ul>

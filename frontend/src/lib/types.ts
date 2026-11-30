@@ -2,12 +2,17 @@ export type Role = 'scanner' | 'admin';
 
 export type Phase = 'L1' | 'L2' | 'L3';
 export type PointStatus = 'existing' | 'planned';
+export type FixtureType = 'led' | 'sodium' | 'other';
+export type Ownership = 'city' | 'foreign';
+export type Operation = 'own' | 'foreign';
 
 export interface Fixture {
   id: string;
   suffix: string | null;
   phase: Phase | null;
   powerW: number | null;
+  type: FixtureType | null;
+  /** Opis typu, tylko dla type = 'other'. */
   model: string;
 }
 
@@ -15,6 +20,7 @@ export interface FixtureInput {
   suffix: string | null;
   phase: Phase | null;
   powerW: number | null;
+  type: FixtureType | null;
   model: string;
 }
 
@@ -71,6 +77,8 @@ export interface Cabinet {
   lng: number;
   address: string | null;
   notes: string;
+  ownership: Ownership | null;
+  operation: Operation | null;
   circuits: Circuit[];
   createdAt: string;
   updatedAt: string;
@@ -82,6 +90,8 @@ export interface CabinetInput {
   lat: number;
   lng: number;
   notes: string;
+  ownership: Ownership | null;
+  operation: Operation | null;
   circuits: { id?: string; number: number; description: string }[];
 }
 

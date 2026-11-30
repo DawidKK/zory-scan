@@ -40,7 +40,7 @@ export class ScansService {
       number: point.number,
       inventoryId: point.inventoryId,
       status: point.status,
-      fixtures: fx.map((f) => ({ suffix: f.suffix, phase: f.phase, powerW: f.powerW, model: f.model })),
+      fixtures: fx.map((f) => ({ suffix: f.suffix, phase: f.phase, powerW: f.powerW, type: f.type, model: f.model })),
     };
   }
 

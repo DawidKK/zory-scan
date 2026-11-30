@@ -19,7 +19,7 @@ import { randomUUID } from 'node:crypto';
 import { eq, inArray } from 'drizzle-orm';
 import { createDb } from './db.module';
 import { runMigrations } from './migrate';
-import { cabinets, circuits, fixtures, points, scans, type Phase } from './schema';
+import { cabinets, circuits, fixtures, points, scans, type FixtureType, type Phase } from './schema';
 import { poleLabel } from '../network/label';
 
 type LL = [number, number];
@@ -117,7 +117,7 @@ function displayStreet(name: string) {
 /* ---------- Opis sieci ---------- */
 
 interface FixtureSpec {
-  model: string;
+  type: FixtureType;
   powerW: number;
 }
 
@@ -156,10 +156,10 @@ interface CabinetSpec {
   circuits: CircuitSpec[];
 }
 
-const LED = (w: number, extra = ''): FixtureSpec => ({ model: `LED ${w} W${extra}`, powerW: w });
-const SON = (w: number): FixtureSpec => ({ model: `SON-T ${w} W (sodowa)`, powerW: w });
-const CROSSING = LED(40, ', doświetlenie przejścia');
-const SIDEWALK = LED(24, ', chodnikowa');
+const LED = (w: number): FixtureSpec => ({ type: 'led', powerW: w });
+const SON = (w: number): FixtureSpec => ({ type: 'sodium', powerW: w });
+const CROSSING = LED(40);
+const SIDEWALK = LED(24);
 
 const NETWORK: CabinetSpec[] = [
   {
@@ -236,10 +236,10 @@ const NETWORK: CabinetSpec[] = [
       {
         number: 1,
         description: 'Rynek',
-        fixture: LED(40, ', stylizowana'),
+        fixture: LED(40),
         cable: 'YAKXS 4x35',
         spacing: 26,
-        line: { street: 'rynek', count: 13, doubleEvery: 4, second: LED(40, ', stylizowana') },
+        line: { street: 'rynek', count: 13, doubleEvery: 4, second: LED(40) },
       },
       {
         number: 2,
@@ -378,6 +378,8 @@ function generate() {
     cabinetRows.push({
       id: cabinetId,
       number: cab.number,
+      ownership: 'city',
+      operation: 'own',
       name: cab.name,
       lat: cab.at[0],
       lng: cab.at[1],
@@ -425,7 +427,7 @@ function generate() {
           poles.push(pole);
 
           const double = spec.doubleEvery && spec.second && (i + 1) % spec.doubleEvery === 0;
-          const main = planned ? LED(36, ' (proj.)') : c.fixture;
+          const main = planned ? LED(36) : c.fixture;
           const list = double ? [main, spec.second!] : [main];
           list.forEach((f, k) =>
             fixtureRows.push({
@@ -433,7 +435,7 @@ function generate() {
               suffix: double ? String.fromCharCode(97 + k) : null,
               phase: PHASES[phaseIdx++ % 3],
               powerW: f.powerW,
-              model: f.model,
+              type: f.type,
               position: k,
             }),
           );
@@ -514,7 +516,7 @@ async function main() {
         suffix: null,
         phase: PHASES[(PHASES.indexOf(parentPhase) + 1) % 3],
         powerW: 40,
-        model: 'LED 40 W, stylizowana',
+        type: 'led' as const,
         position: 0,
       },
     });

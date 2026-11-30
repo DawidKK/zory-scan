@@ -3,9 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin, PenLine, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fullDate } from '../lib/format';
-import { cabinetLabel, circuitColor, circuitStats, formatPower, PHASES, toRoman } from '../lib/network';
+import { cabinetLabel, circuitColor, circuitStats, formatPower, OPERATIONS, OWNERSHIPS, PHASES, toRoman } from '../lib/network';
 import { useNetwork } from '../lib/queries';
-import type { Cabinet, CabinetInput } from '../lib/types';
+import type { Cabinet, CabinetInput, Operation, Ownership } from '../lib/types';
 import type { Coords } from './PointPanel';
 import { useToast } from './Toast';
 
@@ -31,6 +31,8 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   const [number, setNumber] = useState(cabinet?.number ?? '');
   const [name, setName] = useState(cabinet?.name ?? '');
   const [notes, setNotes] = useState(cabinet?.notes ?? '');
+  const [ownership, setOwnership] = useState<Ownership | null>(cabinet?.ownership ?? null);
+  const [operation, setOperation] = useState<Operation | null>(cabinet?.operation ?? null);
   const [circuits, setCircuits] = useState<CircuitRow[]>(() =>
     cabinet
       ? cabinet.circuits.map((c) => ({ key: ++rowKey, id: c.id, number: String(c.number), description: c.description }))
@@ -70,6 +72,8 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
         number: number.trim(),
         name: name.trim(),
         notes,
+        ownership,
+        operation,
         lat: coords.lat,
         lng: coords.lng,
         circuits: circuits.map((c) => ({
@@ -154,6 +158,29 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                 maxLength={200}
               />
             </label>
+          </div>
+        </section>
+
+        <section className="panel-section">
+          <div className="field-row">
+            <div className="field" role="radiogroup" aria-labelledby="cabinet-ownership">
+              <span className="label" id="cabinet-ownership">Własność</span>
+              {OWNERSHIPS.map((o) => (
+                <label key={o.value} className="radio">
+                  <input type="radio" name="ownership" checked={ownership === o.value} onChange={() => setOwnership(o.value)} />
+                  {o.label}
+                </label>
+              ))}
+            </div>
+            <div className="field" role="radiogroup" aria-labelledby="cabinet-operation">
+              <span className="label" id="cabinet-operation">Eksploatacja</span>
+              {OPERATIONS.map((o) => (
+                <label key={o.value} className="radio">
+                  <input type="radio" name="operation" checked={operation === o.value} onChange={() => setOperation(o.value)} />
+                  {o.label}
+                </label>
+              ))}
+            </div>
           </div>
         </section>
 

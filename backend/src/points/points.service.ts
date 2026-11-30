@@ -196,7 +196,9 @@ export class PointsService implements OnApplicationBootstrap {
           suffix: emptyToNull(f.suffix) ?? null,
           phase: f.phase ?? null,
           powerW: f.powerW ?? null,
-          model: f.model?.trim() ?? '',
+          type: f.type ?? null,
+          // opis ma sens tylko dla „inne”
+          model: f.type === 'other' ? (f.model?.trim() ?? '') : '',
           position: i,
         })),
       ),

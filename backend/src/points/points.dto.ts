@@ -16,7 +16,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { PHASES, POINT_STATUSES, type Phase, type PointStatus } from '../db/schema';
+import { FIXTURE_TYPES, PHASES, POINT_STATUSES, type FixtureType, type Phase, type PointStatus } from '../db/schema';
 
 export class FixtureInputDto {
   @IsOptional()
@@ -33,6 +33,10 @@ export class FixtureInputDto {
   @Min(0)
   @Max(100000)
   powerW?: number | null;
+
+  @IsOptional()
+  @IsIn(FIXTURE_TYPES)
+  type?: FixtureType | null;
 
   @IsOptional()
   @IsString()

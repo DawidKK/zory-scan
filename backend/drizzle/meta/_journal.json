@@ -22,6 +22,20 @@
       "when": 1795521441638,
       "tag": "0002_network",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1796039897413,
+      "tag": "0003_cabinet_ownership_fixture_type",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796039898040,
+      "tag": "0004_fixture_type_backfill",
+      "breakpoints": true
     }
   ]
 }

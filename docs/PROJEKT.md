@@ -78,7 +78,14 @@ Przy słupie zapisujemy odcinek kabla **od słupa poprzedzającego (lub szafy)**
 Jeśli długość nie jest wpisana, UI pokazuje szacunek z odległości na mapie (oznaczony `≈`).
 Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebiegu).
 
-### 4.5 Kody QR i skany
+### 4.5 Atrybuty szafy i oprawy
+
+- **Szafa:** własność (`city` = Gmina Miejska Żory / `foreign` = obca) i eksploatacja (`own` = własna / `foreign` = obca).
+  Obie wartości są opcjonalne (`null` = nie określono), wybierane radiobuttonami.
+- **Oprawa:** typ `led` / `sodium` (sodowa) / `other` (inne). Opis tekstowy (`model`) jest opcjonalny i zapisywany tylko
+  przy „inne”. Przy LED i sodowej API go czyści.
+
+### 4.6 Kody QR i skany
 
 - Kod QR słupa zawiera link `https://<frontend>/scan?p=<id słupa>`, więc działa też aparatem systemowym.
 - Skan zapisuje: słup, czas, user-agent i (opcjonalnie) lokalizację telefonu.
@@ -87,12 +94,14 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 ## 5. Model danych
 
 ```
-cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes
+cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes,
+                 ownership? (city|foreign), operation? (own|foreign)
 circuits         id, cabinet_id, number (int, unikalny w szafie), description
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
                  status (existing|planned), cable_length?, cable_type?
-fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, model, position
+fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
+                 model (opis tylko dla other), position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
 ```
 
@@ -109,6 +118,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - **Tryb rysowania obwodu** (ołówek przy obwodzie): każde kliknięcie mapy tworzy słup z podpowiedzianym numerem i fazą;
   kliknięcie słupa obwodu zaczyna od niego odgałęzienie; „Od szafy” zaczyna nową linię z szafy; Esc kończy.
 - **Wskazanie poprzednika:** przycisk „Wskaż” w formularzu słupa, potem kliknięcie słupa na mapie (ustawia też szafę i obwód).
+- **Listy:** „Słupy” i „Szafy SOU” w menu, z wyszukiwaniem; kliknięcie otwiera ten sam formularz edycji co na mapie.
 - **Panel boczny:** zakładki „Sieć” (drzewo SOU › obwód › słupy) i „Ostatnie skany”.
 
 ## 7. Środowiska i dane
@@ -135,6 +145,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Obwody numerowane liczbą, wyświetlane rzymsko (`I`, `II`) | zgodnie z praktyką na schematach (`84/I/…`) |
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
 
@@ -148,6 +159,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-11-30:** lista szaf SOU z wyszukiwaniem; szafa: własność i eksploatacja; oprawa: typ LED / sodowa / inne.
 
 - **2026-11-24:** sieć oświetleniowa: szafy SOU, obwody, słupy w drzewie zasilania, oprawy z fazami, numeracja
   eksploatacyjna, linie na mapie, tryb rysowania, drzewo sieci, dane w skanerze, seed danych pokazowych dla Żor.
