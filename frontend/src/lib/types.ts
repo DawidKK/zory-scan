@@ -79,6 +79,8 @@ export interface Cabinet {
   notes: string;
   ownership: Ownership | null;
   operation: Operation | null;
+  connectionPower: string;
+  clockType: string;
   circuits: Circuit[];
   createdAt: string;
   updatedAt: string;
@@ -92,6 +94,8 @@ export interface CabinetInput {
   notes: string;
   ownership: Ownership | null;
   operation: Operation | null;
+  connectionPower: string;
+  clockType: string;
   circuits: { id?: string; number: number; description: string }[];
 }
 

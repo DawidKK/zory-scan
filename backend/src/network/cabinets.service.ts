@@ -36,7 +36,7 @@ export class CabinetsService {
     const address = await this.geocode.reverse(dto.lat, dto.lng);
     const [cabinet] = await this.db
       .insert(cabinets)
-      .values({ number, name: dto.name?.trim() ?? '', lat: dto.lat, lng: dto.lng, notes: dto.notes ?? '', ownership: dto.ownership ?? null, operation: dto.operation ?? null, address })
+      .values({ number, name: dto.name?.trim() ?? '', lat: dto.lat, lng: dto.lng, notes: dto.notes ?? '', ownership: dto.ownership ?? null, operation: dto.operation ?? null, connectionPower: dto.connectionPower?.trim() ?? '', clockType: dto.clockType?.trim() ?? '', address })
       .returning();
     if (list.length) {
       await this.db
@@ -65,6 +65,8 @@ export class CabinetsService {
         ...fields,
         ...(number ? { number } : {}),
         ...(fields.name !== undefined ? { name: fields.name.trim() } : {}),
+        ...(fields.connectionPower !== undefined ? { connectionPower: fields.connectionPower.trim() } : {}),
+        ...(fields.clockType !== undefined ? { clockType: fields.clockType.trim() } : {}),
         address,
         updatedAt: new Date(),
       })

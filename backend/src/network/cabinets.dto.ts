@@ -64,6 +64,16 @@ export class CreateCabinetDto {
   @IsIn(OPERATIONS)
   operation?: Operation | null;
 
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  connectionPower?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  clockType?: string;
+
   /** Pełna lista obwodów szafy (tworzenie / synchronizacja). */
   @IsOptional()
   @IsArray()
@@ -105,6 +115,16 @@ export class UpdateCabinetDto {
   @IsOptional()
   @IsIn(OPERATIONS)
   operation?: Operation | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  connectionPower?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  clockType?: string;
 
   /** Jeśli podane: obwody spoza listy zostaną usunięte (ich słupy staną się nieprzypisane). */
   @IsOptional()

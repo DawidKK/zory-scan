@@ -36,6 +36,13 @@
       "when": 1796039898040,
       "tag": "0004_fixture_type_backfill",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796042270577,
+      "tag": "0005_cabinet_power_clock",
+      "breakpoints": true
     }
   ]
 }

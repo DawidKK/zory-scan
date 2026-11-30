@@ -33,6 +33,8 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   const [notes, setNotes] = useState(cabinet?.notes ?? '');
   const [ownership, setOwnership] = useState<Ownership | null>(cabinet?.ownership ?? null);
   const [operation, setOperation] = useState<Operation | null>(cabinet?.operation ?? null);
+  const [connectionPower, setConnectionPower] = useState(cabinet?.connectionPower ?? '');
+  const [clockType, setClockType] = useState(cabinet?.clockType ?? '');
   const [circuits, setCircuits] = useState<CircuitRow[]>(() =>
     cabinet
       ? cabinet.circuits.map((c) => ({ key: ++rowKey, id: c.id, number: String(c.number), description: c.description }))
@@ -74,6 +76,8 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
         notes,
         ownership,
         operation,
+        connectionPower: connectionPower.trim(),
+        clockType: clockType.trim(),
         lat: coords.lat,
         lng: coords.lng,
         circuits: circuits.map((c) => ({
@@ -181,6 +185,28 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                 </label>
               ))}
             </div>
+          </div>
+          <div className="field-row">
+            <label className="field">
+              <span className="label">Moc przyłączeniowa</span>
+              <input
+                className="input"
+                value={connectionPower}
+                onChange={(e) => setConnectionPower(e.target.value)}
+                placeholder="np. 15 kW"
+                maxLength={100}
+              />
+            </label>
+            <label className="field">
+              <span className="label">Typ zegara</span>
+              <input
+                className="input"
+                value={clockType}
+                onChange={(e) => setClockType(e.target.value)}
+                placeholder="np. astronomiczny"
+                maxLength={100}
+              />
+            </label>
           </div>
         </section>
 

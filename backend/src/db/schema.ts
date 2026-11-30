@@ -34,6 +34,10 @@ export const cabinets = sqliteTable('cabinets', {
   ownership: text('ownership', { enum: OWNERSHIPS }),
   /** Eksploatacja: własna albo obca. null = nie określono. */
   operation: text('operation', { enum: OPERATIONS }),
+  /** Moc przyłączeniowa, tekst wpisany ręcznie (np. "15 kW"). */
+  connectionPower: text('connection_power').notNull().default(''),
+  /** Typ zegara sterującego (np. "astronomiczny"). */
+  clockType: text('clock_type').notNull().default(''),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

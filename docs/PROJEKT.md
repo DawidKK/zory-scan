@@ -82,6 +82,7 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 
 - **Szafa:** własność (`city` = Gmina Miejska Żory / `foreign` = obca) i eksploatacja (`own` = własna / `foreign` = obca).
   Obie wartości są opcjonalne (`null` = nie określono), wybierane radiobuttonami.
+  Moc przyłączeniowa i typ zegara to opcjonalne pola tekstowe (na razie bez walidacji formatu).
 - **Oprawa:** typ `led` / `sodium` (sodowa) / `other` (inne). Opis tekstowy (`model`) jest opcjonalny i zapisywany tylko
   przy „inne”. Przy LED i sodowej API go czyści.
 
@@ -95,7 +96,7 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 
 ```
 cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes,
-                 ownership? (city|foreign), operation? (own|foreign)
+                 ownership? (city|foreign), operation? (own|foreign), connection_power, clock_type
 circuits         id, cabinet_id, number (int, unikalny w szafie), description
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
@@ -166,6 +167,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-11-30:** szafa: moc przyłączeniowa i typ zegara (pola tekstowe).
 - **2026-11-30:** domyślnie na mapie tylko szafy (słupy po wybraniu szafy, checkbox „Słupy zawsze widoczne”); wyszukiwarka szaf i słupów na mapie; lista szaf SOU z wyszukiwaniem; szafa: własność i eksploatacja; oprawa: typ LED / sodowa / inne.
 
 - **2026-11-24:** sieć oświetleniowa: szafy SOU, obwody, słupy w drzewie zasilania, oprawy z fazami, numeracja
