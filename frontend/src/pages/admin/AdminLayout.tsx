@@ -1,7 +1,7 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, LogOut, Map as MapIcon, MapPin, Moon, QrCode, ScanLine, Sun } from 'lucide-react';
+import { Activity, LogOut, Map as MapIcon, MapPin, Moon, QrCode, ScanLine, Sun, Zap } from 'lucide-react';
 import { clearToken } from '../../lib/auth';
-import { usePoints, useScans } from '../../lib/queries';
+import { useCabinets, usePoints, useScans } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
 import { LogoMark } from '../../components/Logo';
 
@@ -12,6 +12,7 @@ export function AdminLayout() {
   const { theme, toggle } = useTheme();
   const points = usePoints();
   const scans = useScans();
+  const cabinets = useCabinets();
 
   function logout() {
     clearToken('admin');
@@ -43,6 +44,11 @@ export function AdminLayout() {
             <MapPin {...ICON} />
             <span>Słupy</span>
             {points.data && <span className="nav-count tabular">{points.data.length}</span>}
+          </NavLink>
+          <NavLink to="/admin/cabinets" className={navClass}>
+            <Zap {...ICON} />
+            <span>Szafy SOU</span>
+            {cabinets.data && <span className="nav-count tabular">{cabinets.data.length}</span>}
           </NavLink>
           <NavLink to="/admin/qr" className={navClass}>
             <QrCode {...ICON} />

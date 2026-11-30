@@ -7,6 +7,7 @@ import { AdminLayout } from './pages/admin/AdminLayout';
 import { MapPage } from './pages/admin/MapPage';
 import { ScansPage } from './pages/admin/ScansPage';
 import { PointsPage } from './pages/admin/PointsPage';
+import { CabinetsPage } from './pages/admin/CabinetsPage';
 import { QrPage } from './pages/admin/QrPage';
 
 /** Przerysowuje drzewo, gdy API zwróci 401 (token wyczyszczony). */
@@ -62,6 +63,7 @@ export function App() {
         <Route index element={<MapPage />} />
         <Route path="scans" element={<ScansPage />} />
         <Route path="points" element={<PointsPage />} />
+        <Route path="cabinets" element={<CabinetsPage />} />
         <Route path="qr" element={<QrPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/scan" replace />} />
