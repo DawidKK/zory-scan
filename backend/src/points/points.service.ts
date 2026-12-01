@@ -7,11 +7,11 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, isNull, max, ne } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, isNull, max, ne } from 'drizzle-orm';
 import { DB, Database } from '../db/db.module';
 import { circuits, fixtures, points, scans, type Fixture } from '../db/schema';
 import { GeocodeService } from './geocode.service';
-import { CreatePointDto, FixtureInputDto, UpdatePointDto } from './points.dto';
+import { BulkUpdatePointsDto, CreatePointDto, FixtureInputDto, UpdatePointDto } from './points.dto';
 
 const emptyToNull = (s: string | null | undefined) => (s == null ? s : s.trim() || null);
 
@@ -133,6 +133,59 @@ export class PointsService implements OnApplicationBootstrap {
 
     if (fixtureList) await this.replaceFixtures(id, fixtureList);
     return this.get(id);
+  }
+
+  /**
+   * Wspólna edycja wielu słupów w jednej transakcji. Zmienia tylko podane pola; parametry oprawy trafiają
+   * do wszystkich opraw zaznaczonych słupów, a słup bez oprawy dostaje nową. Topologii i numerów nie dotyka.
+   */
+  async bulkUpdate(dto: BulkUpdatePointsDto) {
+    const ids = [...new Set(dto.ids)];
+    const found = await this.db.select({ id: points.id }).from(points).where(inArray(points.id, ids));
+    if (found.length !== ids.length) throw new NotFoundException('Część zaznaczonych słupów już nie istnieje');
+
+    const pointSet = {
+      ...(dto.status !== undefined ? { status: dto.status } : {}),
+      ...(dto.cableType !== undefined ? { cableType: emptyToNull(dto.cableType) } : {}),
+    };
+    const fx = dto.fixture ?? {};
+    const fixtureSet = {
+      ...(fx.powerW !== undefined ? { powerW: fx.powerW } : {}),
+      // opis ma sens tylko dla „inne”
+      ...(fx.type !== undefined ? { type: fx.type, model: fx.type === 'other' ? (fx.model?.trim() ?? '') : '' } : {}),
+    };
+    // Sam opis bez zmiany typu → tylko oprawy, które już są „inne”.
+    const modelOnly = fx.type === undefined && fx.model !== undefined;
+
+    const queries = [];
+    if (Object.keys(fixtureSet).length) {
+      queries.push(this.db.update(fixtures).set(fixtureSet).where(inArray(fixtures.pointId, ids)));
+      const withFixtures = await this.db
+        .selectDistinct({ pointId: fixtures.pointId })
+        .from(fixtures)
+        .where(inArray(fixtures.pointId, ids));
+      const has = new Set(withFixtures.map((f) => f.pointId));
+      const bare = ids.filter((id) => !has.has(id));
+      if (bare.length)
+        queries.push(
+          this.db
+            .insert(fixtures)
+            .values(bare.map((pointId) => ({ pointId, model: '', ...fixtureSet, position: 0 }))),
+        );
+    }
+    if (modelOnly)
+      queries.push(
+        this.db
+          .update(fixtures)
+          .set({ model: fx.model!.trim() })
+          .where(and(inArray(fixtures.pointId, ids), eq(fixtures.type, 'other'))),
+      );
+    if (!queries.length && !Object.keys(pointSet).length) throw new BadRequestException('Brak zmian do zapisania');
+    // updatedAt słupa także wtedy, gdy zmieniły się tylko oprawy
+    const touch = this.db.update(points).set({ ...pointSet, updatedAt: new Date() }).where(inArray(points.id, ids));
+
+    await this.db.batch([touch, ...queries]);
+    return { updated: ids.length };
   }
 
   /** Sprawdza spójność drzewa zasilania: obwód istnieje, poprzednik w tym samym obwodzie, brak cykli, numer wolny. */

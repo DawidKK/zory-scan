@@ -1,6 +1,7 @@
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
+  ArrayMinSize,
   IsArray,
   IsIn,
   IsInt,
@@ -118,4 +119,45 @@ export class UpdatePointDto extends PointFieldsDto {
   @IsOptional()
   @IsLongitude()
   lng?: number;
+}
+
+/** Parametry opraw do edycji wielu słupów naraz. undefined = bez zmian, null = wyczyść. Faza celowo pominięta. */
+export class BulkFixtureDto {
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000)
+  powerW?: number | null;
+
+  @IsOptional()
+  @IsIn(FIXTURE_TYPES)
+  type?: FixtureType | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  model?: string;
+}
+
+/** Wspólna edycja wielu słupów: zmienia tylko podane pola, na wszystkich oprawach zaznaczonych słupów. */
+export class BulkUpdatePointsDto {
+  @IsArray()
+  @ArrayMinSize(1, { message: 'Zaznacz co najmniej jeden słup' })
+  @ArrayMaxSize(1000)
+  @IsUUID('all', { each: true })
+  ids: string[];
+
+  @IsOptional()
+  @IsIn(POINT_STATUSES)
+  status?: PointStatus;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cableType?: string | null;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => BulkFixtureDto)
+  fixture?: BulkFixtureDto;
 }

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { PenLine, Search, X } from 'lucide-react';
+import { ListChecks, PenLine, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useNetwork, useScans } from '../../lib/queries';
 import { deviceLabel, fullDate, isFresh, timeAgo } from '../../lib/format';
@@ -15,6 +15,7 @@ import {
   feedOrigin,
   matchesCabinet,
   matchesPoint,
+  pathBetween,
   pathFromCabinet,
   pointTitle,
   suggestNumber,
@@ -24,6 +25,7 @@ import {
 import type { Cabinet, Point } from '../../lib/types';
 import { PointPanel, type Coords, type PointDefaults } from '../../components/PointPanel';
 import { CabinetPanel } from '../../components/CabinetPanel';
+import { BulkPointPanel } from '../../components/BulkPointPanel';
 import { NetworkTree } from '../../components/NetworkTree';
 import { HeatLayer } from '../../components/HeatLayer';
 import { useToast } from '../../components/Toast';
@@ -183,6 +185,10 @@ export function MapPage() {
   const [addMode, setAddMode] = useState<AddMode>('point');
   const [draw, setDraw] = useState<Draw>(null);
   const [pick, setPick] = useState<((p: Point) => void) | null>(null);
+  /** Tryb zaznaczania wielu słupów (null = wyłączony). */
+  const [multi, setMulti] = useState<Set<string> | null>(null);
+  /** Ostatnio kliknięty słup w trybie wielu: początek odcinka przy Shift+klik. */
+  const multiAnchor = useRef<string | null>(null);
   const [query, setQuery] = useState('');
 
   const [showHeat, setShowHeat] = usePref<boolean>('zs_map_heat', false);
@@ -235,6 +241,7 @@ export function MapPage() {
     cabinets?: Set<string>;
   } | null => {
     if (draw) return { circuits: new Set([draw.circuitId]), points: null };
+    if (multi?.size) return { circuits: null, points: multi };
     if (selectedPoint?.circuitId && idx.circuits.has(selectedPoint.circuitId)) {
       const set = descendants(selectedPoint.id, idx);
       for (const p of pathFromCabinet(selectedPoint, idx)) set.add(p.id);
@@ -243,7 +250,7 @@ export function MapPage() {
     if (selectedCabinet) return { circuits: new Set(selectedCabinet.circuits.map((c) => c.id)), points: null };
     if (found) return { circuits: null, ...found };
     return null;
-  }, [draw, selectedPoint, selectedCabinet, idx, found]);
+  }, [draw, multi, selectedPoint, selectedCabinet, idx, found]);
 
   // Zaznaczenie szafy, jej słupa albo rysowanie obwodu ustawia szafę aktywną.
   const cabinetOf = useCallback(
@@ -262,9 +269,13 @@ export function MapPage() {
     if (activeScope !== 'all') return points.filter((p) => cabinetOf(p.circuitId) === activeScope);
     if (alwaysPoles) return points;
     return points.filter(
-      (p) => p.id === selectedId || cabinetOf(p.circuitId) === activeCabinetId || found?.points.has(p.id),
+      (p) =>
+        p.id === selectedId ||
+        cabinetOf(p.circuitId) === activeCabinetId ||
+        found?.points.has(p.id) ||
+        multi?.has(p.id),
     );
-  }, [activeScope, alwaysPoles, points, idx, cabinetOf, selectedId, activeCabinetId, found]);
+  }, [activeScope, alwaysPoles, points, idx, cabinetOf, selectedId, activeCabinetId, found, multi]);
 
   const isHighlighted = (p: Point) =>
     !highlight ||
@@ -279,6 +290,7 @@ export function MapPage() {
 
   const selectPoint = useCallback(
     (p: Point, pan = false) => {
+      setMulti(null);
       setSelection({ kind: 'point', mode: 'edit', id: p.id, coords: { lat: p.lat, lng: p.lng } });
       if (pan) flyTo(p);
     },
@@ -287,6 +299,7 @@ export function MapPage() {
 
   const selectCabinet = useCallback(
     (c: Cabinet, pan = false) => {
+      setMulti(null);
       setSelection({ kind: 'cabinet', mode: 'edit', id: c.id, coords: { lat: c.lat, lng: c.lng } });
       if (pan) flyTo(c);
     },
@@ -313,12 +326,31 @@ export function MapPage() {
       const last = poles.reduce<Point | null>((a, p) => (!a || p.createdAt > a.createdAt ? p : a), null);
       setSelection(null);
       setPick(null);
+      setMulti(null);
       setDraw({ circuitId, fromId: last?.id ?? null });
       const c = idx.circuits.get(circuitId);
       const target = last ?? c?.cabinet;
       if (target) flyTo(target);
     },
     [idx, flyTo],
+  );
+
+  /** Włącza zaznaczanie wielu słupów; otwarty słup trafia do zaznaczenia. */
+  const startMulti = useCallback(
+    (ids: string[] = []) => {
+      const seed = selectedPoint && !ids.length ? [selectedPoint.id] : ids;
+      setSelection(null);
+      setPick(null);
+      setDraw(null);
+      setMulti(new Set(seed));
+      multiAnchor.current = seed[seed.length - 1] ?? null;
+    },
+    [selectedPoint],
+  );
+
+  const selectCircuit = useCallback(
+    (circuitId: string) => startMulti((idx.byCircuit.get(circuitId) ?? []).map((p) => p.id)),
+    [idx, startMulti],
   );
 
   const drawCreate = useMutation({
@@ -348,6 +380,7 @@ export function MapPage() {
 
   const onMapClick = useCallback(
     (coords: Coords) => {
+      if (multi) return;
       if (pick) return setPick(null);
       if (draw) {
         if (!drawCreate.isPending) drawCreate.mutate({ coords, ...draw });
@@ -359,11 +392,11 @@ export function MapPage() {
         return { kind: addMode, mode: 'create', coords };
       });
     },
-    [pick, draw, drawCreate, addMode],
+    [multi, pick, draw, drawCreate, addMode],
   );
 
   const onPointClick = useCallback(
-    (p: Point) => {
+    (p: Point, ev?: MouseEvent) => {
       if (pick) {
         pick(p);
         setPick(null);
@@ -374,21 +407,38 @@ export function MapPage() {
         else toast('Ten słup należy do innego obwodu', 'red');
         return;
       }
+      if (multi) {
+        const anchor = multiAnchor.current ? idx.points.get(multiAnchor.current) : undefined;
+        if (ev?.shiftKey && anchor) {
+          // Shift+klik: cały odcinek linii od poprzednio klikniętego słupa
+          const range = pathBetween(anchor, p, idx);
+          if (!range) return toast('Odcinek można zaznaczyć tylko w jednym obwodzie', 'red');
+          setMulti(new Set([...multi, ...range.map((x) => x.id)]));
+        } else {
+          const next = new Set(multi);
+          if (next.has(p.id)) next.delete(p.id);
+          else next.add(p.id);
+          setMulti(next);
+        }
+        multiAnchor.current = p.id;
+        return;
+      }
+      if (ev && (ev.ctrlKey || ev.metaKey)) return startMulti(selectedPoint ? [selectedPoint.id, p.id] : [p.id]);
       selectPoint(p);
     },
-    [pick, draw, selectPoint, toast],
+    [pick, draw, multi, idx, selectedPoint, startMulti, selectPoint, toast],
   );
 
   const onCabinetClick = useCallback(
     (c: Cabinet) => {
-      if (pick) return;
+      if (pick || multi) return;
       if (draw) {
         if (c.circuits.some((x) => x.id === draw.circuitId)) setDraw({ ...draw, fromId: null });
         return;
       }
       selectCabinet(c);
     },
-    [pick, draw, selectCabinet],
+    [pick, multi, draw, selectCabinet],
   );
 
   // Esc: najpierw anuluje wskazywanie, potem kończy rysowanie.
@@ -396,13 +446,14 @@ export function MapPage() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       if (pick) setPick(null);
+      else if (multi) setMulti(null);
       else if (draw) setDraw(null);
       // panel zamyka się sam; dopiero kolejne Esc chowa słupy aktywnej szafy
       else if (!selection) setActiveCabinetId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [pick, draw, selection]);
+  }, [pick, multi, draw, selection]);
 
   const setCoords = useCallback((coords: Coords) => setSelection((s) => (s ? { ...s, coords } : s)), []);
 
@@ -463,6 +514,9 @@ export function MapPage() {
     if (draw && !isLoading && !drawCircuit) setDraw(null);
   }, [draw, drawCircuit, isLoading]);
 
+  // Słup usunięty w międzyczasie po prostu wypada z zaznaczenia.
+  const multiPoints = multi ? [...multi].flatMap((id) => idx.points.get(id) ?? []) : [];
+
   const fitCoords = useMemo<Coords[]>(() => [...points, ...cabinets], [points, cabinets]);
   const focusPoint = focusId ? idx.points.get(focusId) ?? null : null;
 
@@ -486,6 +540,15 @@ export function MapPage() {
           />
         </label>
         <span className="spacer" />
+        <button
+          className={`btn btn-secondary btn-sm ${multi ? 'btn-active' : ''}`}
+          aria-pressed={!!multi}
+          onClick={() => (multi ? setMulti(null) : startMulti())}
+          title="Zaznacz kilka słupów i edytuj je razem (albo Ctrl+klik na słupie)"
+        >
+          <ListChecks size={14} strokeWidth={1.75} />
+          Zaznacz wiele
+        </button>
         <span className="topbar-hint">Kliknij na mapie, aby dodać</span>
         <div className="segmented" role="group" aria-label="Co dodaje kliknięcie na mapie">
           <button
@@ -568,7 +631,7 @@ export function MapPage() {
             {visiblePoints.map((p) => {
               const isSelected = selection?.kind === 'point' && selection.mode === 'edit' && selection.id === p.id;
               const pos: [number, number] = isSelected ? [selection.coords.lat, selection.coords.lng] : [p.lat, p.lng];
-              const state = isSelected ? 'selected' : draw?.fromId === p.id ? 'selected' : isFresh(p.lastScanAt) ? 'fresh' : 'normal';
+              const state = isSelected || multi?.has(p.id) ? 'selected' : draw?.fromId === p.id ? 'selected' : isFresh(p.lastScanAt) ? 'fresh' : 'normal';
               const title = pointTitle(p, idx);
               const circuit = p.circuitId ? idx.circuits.get(p.circuitId) : undefined;
               return (
@@ -581,7 +644,10 @@ export function MapPage() {
                   )}
                   draggable={isSelected}
                   zIndexOffset={isSelected ? 1000 : 0}
-                  eventHandlers={{ click: () => onPointClick(p), ...(isSelected ? dragHandlers : {}) }}
+                  eventHandlers={{
+                    click: (e) => onPointClick(p, e.originalEvent),
+                    ...(isSelected ? dragHandlers : {}),
+                  }}
                 >
                   {labelsOn && p.number ? (
                     <Tooltip
@@ -646,6 +712,28 @@ export function MapPage() {
                 </button>
               )}
               <button className="btn btn-secondary btn-sm" onClick={() => setDraw(null)}>
+                <X size={14} strokeWidth={1.75} />
+                Zakończ
+              </button>
+            </div>
+          )}
+
+          {multi && (
+            <div className="draw-bar" role="status">
+              <div className="draw-bar-text">
+                <div className="draw-bar-title">
+                  Zaznaczanie słupów · <span className="tabular">{multi.size}</span>
+                </div>
+                <div className="draw-bar-meta">
+                  Klik dodaje lub odznacza słup · Shift+klik zaznacza odcinek linii od ostatniego · Esc kończy
+                </div>
+              </div>
+              {multi.size > 0 && (
+                <button className="btn btn-secondary btn-sm" onClick={() => setMulti(new Set())}>
+                  Wyczyść
+                </button>
+              )}
+              <button className="btn btn-secondary btn-sm" onClick={() => setMulti(null)}>
                 <X size={14} strokeWidth={1.75} />
                 Zakończ
               </button>
@@ -732,7 +820,7 @@ export function MapPage() {
                   selectedId={selectedId}
                   activeCabinetId={activeCabinetId}
                   drawingCircuitId={draw?.circuitId ?? null}
-                  onSelectPoint={(p) => (draw || pick ? onPointClick(p) : selectPoint(p, true))}
+                  onSelectPoint={(p) => (draw || pick || multi ? onPointClick(p) : selectPoint(p, true))}
                   onSelectCabinet={(c) => {
                     setDraw(null);
                     selectCabinet(c, true);
@@ -796,6 +884,14 @@ export function MapPage() {
           />
         )}
 
+        {multi && multiPoints.length > 0 && (
+          <BulkPointPanel
+            points={multiPoints}
+            onRemove={(id) => setMulti((m) => m && new Set([...m].filter((x) => x !== id)))}
+            onClose={() => setMulti(null)}
+          />
+        )}
+
         {selection?.kind === 'cabinet' && (selection.mode === 'create' || selectedCabinet) && (
           <CabinetPanel
             key={selection.mode === 'edit' ? selection.id : 'new-cabinet'}
@@ -804,6 +900,7 @@ export function MapPage() {
             onCoordsChange={setCoords}
             onClose={close}
             onDrawCircuit={startDraw}
+            onSelectCircuit={selectCircuit}
             onSaved={(c) => setSelection({ kind: 'cabinet', mode: 'edit', id: c.id, coords: { lat: c.lat, lng: c.lng } })}
           />
         )}

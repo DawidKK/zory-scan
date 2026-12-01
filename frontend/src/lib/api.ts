@@ -1,5 +1,5 @@
 import { clearToken, getScannerToken, getToken, setToken } from './auth';
-import type { Cabinet, CabinetInput, Point, PointInput, Role, ScanResult, ScanRow } from './types';
+import type { BulkPointsInput, Cabinet, CabinetInput, Point, PointInput, Role, ScanResult, ScanRow } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -77,6 +77,9 @@ export const api = {
 
   updatePoint: (id: string, input: Partial<PointInput>) =>
     request<Point>(`/points/${id}`, { method: 'PATCH', auth: 'admin', body: JSON.stringify(input) }),
+
+  bulkUpdatePoints: (input: BulkPointsInput) =>
+    request<{ updated: number }>('/points/bulk', { method: 'PATCH', auth: 'admin', body: JSON.stringify(input) }),
 
   deletePoint: (id: string) => request<void>(`/points/${id}`, { method: 'DELETE', auth: 'admin' }),
 

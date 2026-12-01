@@ -124,6 +124,13 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   (konkretna szafa / nieprzypisane) ma pierwszeństwo. Drzewo sieci startuje zwinięte do poziomu SOU.
 - **Wyszukiwarka na mapie** (górna belka): wyniki (szafy i słupy) zostają w kolorze, reszta się wyszarza, tak jak przy
   zaznaczeniu. Zaznaczenie obiektu ma pierwszeństwo przed wyszukiwaniem. Esc czyści pole.
+- **Edycja wielu słupów:** przycisk „Zaznacz wiele” na górnej belce (albo Ctrl/Cmd+klik na słupie) włącza tryb
+  zaznaczania: klik dodaje lub odznacza słup, **Shift+klik zaznacza cały odcinek linii** od ostatnio klikniętego słupa
+  (po drzewie zasilania, tylko w jednym obwodzie). W panelu szafy „zaznacz słupy” przy obwodzie zaznacza cały obwód.
+  Panel boczny pozwala zmienić razem: typ oprawy (+ opis dla „inne”), moc, stan słupa, typ kabla. Pole z różnymi
+  wartościami pokazuje „— różne —”; zapisywane są **tylko zmienione pola**. Zmiana oprawy obejmuje **wszystkie oprawy**
+  zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
+  tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
 - **Wskazanie poprzednika:** przycisk „Wskaż” w formularzu słupa, potem kliknięcie słupa na mapie (ustawia też szafę i obwód).
 - **Listy:** „Słupy” i „Szafy SOU” w menu, z wyszukiwaniem; kliknięcie otwiera ten sam formularz edycji co na mapie.
 - **Panel boczny:** zakładki „Sieć” (drzewo SOU › obwód › słupy) i „Ostatnie skany”.
@@ -153,6 +160,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
@@ -162,11 +170,14 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Rzeczywisty przebieg kabla (polilinia z punktami załamania) i odcinki kabli jako osobna encja.
 - Analiza awarii: „co zgaśnie”, gdy padnie zabezpieczenie obwodu albo kabel między słupami.
 - Ostrzeżenie o niezbalansowanych fazach w obwodzie.
+- Edycja wielu słupów: „rozłóż fazy L1→L2→L3 kolejno” na zaznaczonym odcinku.
 - Imienne konta użytkowników, role, historia zmian (kto, co, kiedy).
 - Zgłoszenia awarii ze skanera (zdjęcie, opis) przypięte do słupa.
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-01:** edycja wielu słupów naraz (tryb „Zaznacz wiele”, Ctrl+klik, Shift+klik = odcinek linii, zaznaczenie obwodu z panelu szafy); endpoint `PATCH /points/bulk`.
 
 - **2026-11-30:** pinezki słupów (mapa, drzewo) w kolorze obwodu.
 - **2026-11-30:** szafa: moc przyłączeniowa i typ zegara (pola tekstowe).

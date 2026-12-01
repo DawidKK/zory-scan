@@ -147,6 +147,20 @@ export function pathFromCabinet(p: Point, idx: NetworkIndex): Point[] {
   return path;
 }
 
+/**
+ * Słupy na linii kablowej między dwoma słupami tego samego obwodu (z oboma końcami), przez wspólnego poprzednika.
+ * null = różne obwody / słup bez obwodu.
+ */
+export function pathBetween(a: Point, b: Point, idx: NetworkIndex): Point[] | null {
+  if (!a.circuitId || a.circuitId !== b.circuitId) return null;
+  const pa = pathFromCabinet(a, idx);
+  const pb = pathFromCabinet(b, idx);
+  let k = 0;
+  while (k < pa.length && k < pb.length && pa[k].id === pb[k].id) k++;
+  // pa[k-1] to wspólny poprzednik (jeśli jest); dla k = 0 linia idzie przez szafę
+  return [...pa.slice(Math.max(0, k - 1)).reverse(), ...pb.slice(k)];
+}
+
 /** Wszystkie słupy zasilane (pośrednio lub bezpośrednio) z podanego. */
 export function descendants(id: string, idx: NetworkIndex): Set<string> {
   const out = new Set<string>();

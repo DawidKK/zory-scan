@@ -1,6 +1,6 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
-import { CreatePointDto, UpdatePointDto } from './points.dto';
+import { BulkUpdatePointsDto, CreatePointDto, UpdatePointDto } from './points.dto';
 import { PointsService } from './points.service';
 
 @Controller('points')
@@ -21,6 +21,12 @@ export class PointsController {
   @Post()
   create(@Body() dto: CreatePointDto) {
     return this.points.create(dto);
+  }
+
+  // Przed ':id', inaczej „bulk” trafiłby do ParseUUIDPipe.
+  @Patch('bulk')
+  bulkUpdate(@Body() dto: BulkUpdatePointsDto) {
+    return this.points.bulkUpdate(dto);
   }
 
   @Patch(':id')

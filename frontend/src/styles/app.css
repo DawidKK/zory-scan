@@ -1424,6 +1424,45 @@ button.tree-row {
   color: var(--text);
 }
 
+/* Edycja wielu słupów */
+.chip-static {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 2px;
+  border-style: solid;
+  cursor: default;
+}
+.chip-remove {
+  display: inline-flex;
+  padding: 2px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+}
+.chip-remove:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+.field-dirty .input,
+.field-dirty .select {
+  border-color: var(--brand-teal-text);
+}
+.field-reset {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 12px;
+  color: var(--brand-teal-text);
+  cursor: pointer;
+}
+.field-reset:hover {
+  text-decoration: underline;
+}
+
 /* Oprawy */
 .fixtures {
   display: flex;

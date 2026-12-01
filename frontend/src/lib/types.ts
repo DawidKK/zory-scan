@@ -61,6 +61,14 @@ export interface PointInput {
   fixtures: FixtureInput[];
 }
 
+/** Wspólna edycja wielu słupów: pominięte pole = bez zmian. */
+export interface BulkPointsInput {
+  ids: string[];
+  status?: PointStatus;
+  cableType?: string | null;
+  fixture?: { powerW?: number | null; type?: FixtureType | null; model?: string };
+}
+
 export interface Circuit {
   id: string;
   cabinetId: string;

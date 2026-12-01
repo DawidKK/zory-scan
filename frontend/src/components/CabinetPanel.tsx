@@ -18,12 +18,14 @@ interface Props {
   onSaved?: (c: Cabinet) => void;
   /** Start trybu rysowania obwodu na mapie. */
   onDrawCircuit?: (circuitId: string) => void;
+  /** Zaznacza wszystkie słupy obwodu do wspólnej edycji. */
+  onSelectCircuit?: (circuitId: string) => void;
 }
 
 type CircuitRow = { key: number; id?: string; number: string; description: string };
 let rowKey = 0;
 
-export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved, onDrawCircuit }: Props) {
+export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved, onDrawCircuit, onSelectCircuit }: Props) {
   const qc = useQueryClient();
   const toast = useToast();
   const { idx } = useNetwork();
@@ -273,6 +275,11 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                       {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}
                       {stats.cableEstimated ? '≈' : ''}
                       {Math.round(stats.cableM)} m kabla
+                      {c.id && onSelectCircuit && (
+                        <button type="button" className="field-reset" onClick={() => onSelectCircuit(c.id!)}>
+                          zaznacz słupy
+                        </button>
+                      )}
                       {stats.powerW > 0 && (
                         <span className="phase-bar" title="Obciążenie faz">
                           {PHASES.map((ph) => (
