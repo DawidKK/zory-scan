@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { Cable, Crosshair, MapPin, Navigation, Plus, QrCode, Trash2, X } from 'lucide-react';
+import { Crosshair, Info, MapPin, Navigation, Plus, QrCode, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fullDate, timeAgo } from '../lib/format';
 import { distanceMeters, formatDistance, nearestPoint } from '../lib/geo';
@@ -29,6 +29,7 @@ import { useNetwork } from '../lib/queries';
 import type { FixtureInput, Phase, Point, PointInput, PointStatus } from '../lib/types';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
+import { Section, useOpenSections } from './Fold';
 
 export interface Coords {
   lat: number;
@@ -217,26 +218,35 @@ export function PointPanel({
     });
   }
 
+  function buildInput(): PointInput {
+    const length = cableLength.trim() === '' ? null : Number(cableLength.replace(',', '.'));
+    return {
+      name: name.trim(),
+      content,
+      lat: coords.lat,
+      lng: coords.lng,
+      circuitId,
+      parentId: circuitId ? parentId : null,
+      number: number.trim() || null,
+      inventoryId: inventoryId.trim() || null,
+      status,
+      cableLength: length != null && Number.isFinite(length) ? length : null,
+      cableType: cableType.trim() || null,
+      fixtures: fixtures.map(({ key: _key, ...f }) => ({ ...f, suffix: f.suffix?.trim() || null })),
+    };
+  }
+  // Stan formularza z ostatniego zapisu: porównanie pokazuje „niezapisane zmiany”, także w zwiniętych sekcjach.
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(buildInput()));
+  const dirty = !!point && (fuseChanged || JSON.stringify(buildInput()) !== savedJson);
+
   const save = useMutation({
     mutationFn: async () => {
       // Zabezpieczenie zapisujemy w obwodzie (wspólne dla wszystkich jego słupów).
       if (circuit && fuseChanged) await api.updateCircuit(circuit.id, { fuseA: fuse });
-      const length = cableLength.trim() === '' ? null : Number(cableLength.replace(',', '.'));
-      const input: PointInput = {
-        name: name.trim(),
-        content,
-        lat: coords.lat,
-        lng: coords.lng,
-        circuitId,
-        parentId: circuitId ? parentId : null,
-        number: number.trim() || null,
-        inventoryId: inventoryId.trim() || null,
-        status,
-        cableLength: length != null && Number.isFinite(length) ? length : null,
-        cableType: cableType.trim() || null,
-        fixtures: fixtures.map(({ key: _key, ...f }) => ({ ...f, suffix: f.suffix?.trim() || null })),
-      };
-      return point ? api.updatePoint(point.id, input) : api.createPoint(input);
+      const input = buildInput();
+      const saved = await (point ? api.updatePoint(point.id, input) : api.createPoint(input));
+      setSavedJson(JSON.stringify(input));
+      return saved;
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['points'] });
@@ -274,468 +284,529 @@ export function PointPanel({
     suggestion.branch && { label: 'Odgałęzienie', value: suggestion.branch },
   ].filter((c): c is { label: string; value: string } => !!c && c.value !== number);
 
+  const sections = useOpenSections('zs_point_sections', point ? ['fixtures'] : ['power', 'fixtures'], !point);
+  const fx = fixtureSummary(fixtures);
+  const phasesText = fixtures.some((f) => f.phase) ? fixtures.map((f) => f.phase ?? '—').join(' · ') : '—';
+  const powerSummary = circuit
+    ? [cabinetLabel(circuit.cabinet), circuitLabel(circuit), parentPoint ? `z ${parentPoint.number ?? '?'}` : 'z szafy', cableType.trim()]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Nieprzypisany do obwodu';
+  const poleSummary = [inventoryId.trim(), name.trim()].filter(Boolean).join(' · ') || 'Nr inwentarzowy, opis';
+  const locationSummary = [
+    point?.address && !moved ? streetLine(point.address) : null,
+    nearest ? `najbliższy ${nearest.point.number ?? pointTitle(nearest.point, idx)} (${formatDistance(nearest.distance)})` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
   return (
     <aside className="panel" aria-label={point ? 'Edycja słupa' : 'Nowy słup'}>
       <header className="panel-head">
         <h2 className="panel-title">
           {circuit && <span className="panel-title-dot" style={{ background: circuitColor(circuit.number) }} />}
-          {title}
+          <span className="tabular">{point ? fullLabel ?? title : 'Nowy słup'}</span>
+          <span className={`badge ${status === 'planned' ? 'badge-orange' : 'badge-teal'}`}>
+            {status === 'planned' ? 'Projektowany' : 'Istniejący'}
+          </span>
         </h2>
         <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Zamknij">
           <X size={16} strokeWidth={1.75} />
         </button>
       </header>
 
-      <form className="panel-body" onSubmit={submit}>
-        {/* ---------- Zasilanie ---------- */}
-        <section className="panel-section">
-          <h3 className="panel-section-title">Zasilanie</h3>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Szafa SOU</span>
-              <select className="select" value={cabinetId ?? ''} onChange={(e) => changeCabinet(e.target.value)}>
-                <option value="">— brak —</option>
-                {cabinets.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {cabinetLabel(c)}
-                    {c.name ? ` · ${c.name}` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field">
-              <span className="label">Obwód</span>
-              <select
-                className="select"
-                value={circuitId ?? ''}
-                onChange={(e) => changeCircuit(e.target.value)}
-                disabled={!cabinet}
-              >
-                <option value="">—</option>
-                {cabinet?.circuits.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {circuitLabel(c)}
-                    {c.description ? ` · ${c.description}` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Wartość zabezpieczenia</span>
-              <FuseSelect
-                key={circuit?.id ?? 'none'}
-                value={fuse}
-                onChange={(value) => circuit && setFuseEdit({ circuitId: circuit.id, value })}
-                disabled={!circuit}
-              />
-            </label>
-            <span />
-          </div>
-          {circuit && (
-            <p className="panel-hint panel-hint-tight">
-              Wkładka w szafie, wspólna dla całego obwodu {circuitLabel(circuit)} (
-              <span className="tabular">{circuitPoles}</span> {circuitPoles === 1 ? 'słup' : 'słupów'}).
-            </p>
-          )}
-          {overload && (
-            <p className="panel-hint panel-hint-tight panel-hint-warn">
-              Możliwe przeciążenie: faza {overload.phase} pobiera ok.{' '}
-              <span className="tabular">{overload.amps.toFixed(1).replace('.', ',')} A</span> przy wkładce {fuse} A.
-              Wartość orientacyjna (moc / 230 V, zapisane oprawy).
-            </p>
-          )}
-          {cabinets.length === 0 && (
-            <p className="panel-hint">Brak szaf. Przełącz dodawanie na „SOU” i kliknij na mapie, aby dodać szafę.</p>
-          )}
-
-          {circuit && (
-            <>
-              <div className="field">
-                <span className="label">Zasilany z</span>
-                <div className="input-group">
-                  <select
-                    className="select"
-                    value={parentId ?? ''}
-                    onChange={(e) => changeParent(e.target.value || null)}
-                  >
-                    <option value="">Bezpośrednio z szafy {cabinetLabel(circuit.cabinet)}</option>
-                    {parentOptions.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {pointTitle(p, idx)}
-                        {p.name ? ` · ${p.name}` : ''}
-                      </option>
-                    ))}
-                  </select>
-                  {onRequestPick &&
-                    (picking ? (
-                      <button type="button" className="btn btn-secondary btn-active" onClick={onCancelPick}>
-                        Anuluj
-                      </button>
-                    ) : (
-                      <button type="button" className="btn btn-secondary" onClick={pickOnMap} title="Wskaż słup na mapie">
-                        <Crosshair size={14} strokeWidth={1.75} />
-                        Wskaż
-                      </button>
-                    ))}
-                </div>
-                {picking && <p className="panel-hint panel-hint-tight">Kliknij na mapie słup, z którego zasilany jest ten słup.</p>}
+      <form className="panel-form" onSubmit={submit}>
+        <div className="panel-body">
+          {/* ---------- Karta słupa: najważniejsze w jednym rzucie oka ---------- */}
+          <div className="pole-card">
+            <div className={point?.address && !moved ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
+              <MapPin size={14} strokeWidth={1.75} />
+              {[point && !moved ? point.address : addressText, name.trim()].filter(Boolean).join(' · ')}
+            </div>
+            <div className="stat-tiles">
+              <div className="stat-tile">
+                <div className="stat-tile-label">Oprawy</div>
+                <div className="stat-tile-value">{fx.main}</div>
+                <div className="stat-tile-sub">{fx.sub}</div>
               </div>
-
-              <div className="field">
-                <span className="label">Numer słupa w obwodzie</span>
-                <div className="input-group">
-                  <span className="input-prefix tabular">
-                    {circuit.cabinet.number}/{toRoman(circuit.number)}/
-                  </span>
-                  <input
-                    className="input tabular"
-                    value={number}
-                    onChange={(e) => {
-                      setNumber(e.target.value);
-                      setNumberTouched(true);
-                    }}
-                    placeholder="np. 8/2/1"
-                    maxLength={40}
-                  />
-                </div>
-                {chips.length > 0 && (
-                  <div className="chips">
-                    {chips.map((c) => (
-                      <button
-                        key={c.label}
-                        type="button"
-                        className="chip"
-                        onClick={() => {
-                          setNumber(c.value);
-                          setNumberTouched(true);
-                        }}
-                      >
-                        {c.label}: <span className="tabular">{c.value}</span>
-                      </button>
-                    ))}
-                  </div>
+              <div className="stat-tile">
+                <div className="stat-tile-label">Fazy</div>
+                <div className="stat-tile-value tabular">{phasesText}</div>
+              </div>
+              <div className={`stat-tile ${overload ? 'stat-tile-warn' : ''}`} title={overload ? 'Możliwe przeciążenie zabezpieczenia' : undefined}>
+                <div className="stat-tile-label">Zabezpieczenie</div>
+                <div className="stat-tile-value tabular">{fuse != null ? `${fuse} A` : '—'}</div>
+                <div className="stat-tile-sub">{overload ? `przeciążenie ${overload.phase}` : circuit ? circuitLabel(circuit) : 'bez obwodu'}</div>
+              </div>
+            </div>
+            {point && (
+              <div className="pole-card-meta">
+                <span className="tabular">{point.scanCount}</span> {point.scanCount === 1 ? 'skan' : 'skanów'}
+                {point.lastScanAt && <span title={fullDate(point.lastScanAt)}> · ostatni {timeAgo(point.lastScanAt)}</span>}
+                {fedCount > 0 && (
+                  <>
+                    {' '}· zasila dalej <span className="tabular">{fedCount}</span> {fedCount === 1 ? 'słup' : 'słupów'}
+                  </>
                 )}
-                <p className="panel-hint panel-hint-tight">
-                  Numeracja rośnie od szafy. Odgałęzienie od słupa 8 to 8/1, 8/2…
-                </p>
               </div>
+            )}
+          </div>
 
-              <div className="field-row">
-                <label className="field">
-                  <span className="label">Kabel — długość (m)</span>
-                  <input
-                    className="input tabular"
-                    inputMode="decimal"
-                    value={cableLength}
-                    onChange={(e) => setCableLength(e.target.value)}
-                    placeholder={estimatedCable != null ? `≈ ${estimatedCable} z mapy` : ''}
-                  />
-                </label>
-                <label className="field">
-                  <span className="label">Typ kabla</span>
-                  <input
-                    className="input"
-                    value={cableType}
-                    onChange={(e) => setCableType(e.target.value)}
-                    placeholder="np. YAKXS 4x35"
-                    maxLength={100}
-                  />
-                </label>
-              </div>
-            </>
-          )}
-        </section>
+          {/* ---------- Zasilanie ---------- */}
+          <Section id="power" title="Zasilanie" summary={powerSummary} {...sections}>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Szafa SOU</span>
+                <select className="select" value={cabinetId ?? ''} onChange={(e) => changeCabinet(e.target.value)}>
+                  <option value="">— brak —</option>
+                  {cabinets.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {cabinetLabel(c)}
+                      {c.name ? ` · ${c.name}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="label">Obwód</span>
+                <select
+                  className="select"
+                  value={circuitId ?? ''}
+                  onChange={(e) => changeCircuit(e.target.value)}
+                  disabled={!cabinet}
+                >
+                  <option value="">—</option>
+                  {cabinet?.circuits.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {circuitLabel(c)}
+                      {c.description ? ` · ${c.description}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Wartość zabezpieczenia</span>
+                <FuseSelect
+                  key={circuit?.id ?? 'none'}
+                  value={fuse}
+                  onChange={(value) => circuit && setFuseEdit({ circuitId: circuit.id, value })}
+                  disabled={!circuit}
+                />
+              </label>
+              <span />
+            </div>
+            {circuit && fuseChanged && (
+              <p className="panel-hint panel-hint-tight panel-hint-warn">
+                Zmiana dotyczy całego obwodu {circuitLabel(circuit)} (<span className="tabular">{circuitPoles}</span>{' '}
+                {circuitPoles === 1 ? 'słup' : 'słupów'}).
+              </p>
+            )}
+            {overload && (
+              <p className="panel-hint panel-hint-tight panel-hint-warn">
+                Możliwe przeciążenie: faza {overload.phase} pobiera ok.{' '}
+                <span className="tabular">{overload.amps.toFixed(1).replace('.', ',')} A</span> przy wkładce {fuse} A.
+                Wartość orientacyjna (moc / 230 V, zapisane oprawy).
+              </p>
+            )}
+            {cabinets.length === 0 && (
+              <p className="panel-hint">Brak szaf. Przełącz dodawanie na „SOU” i kliknij na mapie, aby dodać szafę.</p>
+            )}
 
-        {/* ---------- Oprawy ---------- */}
-        <section className="panel-section">
-          <h3 className="panel-section-title">
-            Oprawy
-            <span className="panel-section-meta tabular">{fixtures.length}</span>
-          </h3>
-          {fixtures.length > 0 && (
-            <div className="fixtures">
-              <div className="fixture-row fixture-head">
-                <span>Indeks</span>
-                <span>Faza</span>
-                <span>Moc W</span>
-                <span>Typ</span>
-                <span />
-              </div>
-              {fixtures.map((f) => (
-                <div key={f.key} className="fixture-row">
-                  <input
-                    className="input input-sm tabular"
-                    value={f.suffix ?? ''}
-                    onChange={(e) => updateFixture(f.key, { suffix: e.target.value || null })}
-                    placeholder="—"
-                    maxLength={5}
-                    aria-label="Indeks oprawy"
-                  />
-                  <select
-                    className="select select-sm"
-                    value={f.phase ?? ''}
-                    onChange={(e) => updateFixture(f.key, { phase: (e.target.value || null) as Phase | null })}
-                    aria-label="Faza"
-                  >
-                    <option value="">—</option>
-                    {PHASES.map((ph) => (
-                      <option key={ph} value={ph}>
-                        {ph}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className="input input-sm tabular"
-                    type="number"
-                    min={0}
-                    value={f.powerW ?? ''}
-                    onChange={(e) => updateFixture(f.key, { powerW: e.target.value === '' ? null : Number(e.target.value) })}
-                    placeholder="—"
-                    aria-label="Moc w watach"
-                  />
-                  <div className="radios" role="radiogroup" aria-label="Typ oprawy">
-                    {FIXTURE_TYPES.map((t) => (
-                      <label key={t.value} className="radio">
-                        <input
-                          type="radio"
-                          name={`fixture-type-${f.key}`}
-                          checked={f.type === t.value}
-                          onChange={() => updateFixture(f.key, { type: t.value })}
-                        />
-                        {t.label}
-                      </label>
-                    ))}
+            {circuit && (
+              <>
+                <div className="field">
+                  <span className="label">Zasilany z</span>
+                  <div className="input-group">
+                    <select
+                      className="select"
+                      value={parentId ?? ''}
+                      onChange={(e) => changeParent(e.target.value || null)}
+                    >
+                      <option value="">Bezpośrednio z szafy {cabinetLabel(circuit.cabinet)}</option>
+                      {parentOptions.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {pointTitle(p, idx)}
+                          {p.name ? ` · ${p.name}` : ''}
+                        </option>
+                      ))}
+                    </select>
+                    {onRequestPick &&
+                      (picking ? (
+                        <button type="button" className="btn btn-secondary btn-active" onClick={onCancelPick}>
+                          Anuluj
+                        </button>
+                      ) : (
+                        <button type="button" className="btn btn-secondary" onClick={pickOnMap} title="Wskaż słup na mapie">
+                          <Crosshair size={14} strokeWidth={1.75} />
+                          Wskaż
+                        </button>
+                      ))}
                   </div>
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    onClick={() => setFixtures((list) => list.filter((x) => x.key !== f.key))}
-                    aria-label="Usuń oprawę"
-                  >
-                    <X size={14} strokeWidth={1.75} />
-                  </button>
-                  {f.type === 'other' && (
+                  {picking && <p className="panel-hint panel-hint-tight">Kliknij na mapie słup, z którego zasilany jest ten słup.</p>}
+                </div>
+
+                <div className="field">
+                  <span className="label">
+                    Numer słupa w obwodzie
+                    <span className="label-info" title="Numeracja rośnie od szafy. Odgałęzienie od słupa 8 to 8/1, 8/2…">
+                      <Info size={13} strokeWidth={1.75} />
+                    </span>
+                  </span>
+                  <div className="input-group">
+                    <span className="input-prefix tabular">
+                      {circuit.cabinet.number}/{toRoman(circuit.number)}/
+                    </span>
                     <input
-                      className="input input-sm fixture-model"
-                      value={f.model}
-                      onChange={(e) => updateFixture(f.key, { model: e.target.value })}
-                      placeholder="Jaki typ? (opcjonalnie)"
-                      maxLength={200}
-                      aria-label="Opis typu oprawy"
+                      className="input tabular"
+                      value={number}
+                      onChange={(e) => {
+                        setNumber(e.target.value);
+                        setNumberTouched(true);
+                      }}
+                      placeholder="np. 8/2/1"
+                      maxLength={40}
                     />
+                  </div>
+                  {chips.length > 0 && (
+                    <div className="chips">
+                      {chips.map((c) => (
+                        <button
+                          key={c.label}
+                          type="button"
+                          className="chip"
+                          onClick={() => {
+                            setNumber(c.value);
+                            setNumberTouched(true);
+                          }}
+                        >
+                          {c.label}: <span className="tabular">{c.value}</span>
+                        </button>
+                      ))}
+                    </div>
                   )}
                 </div>
-              ))}
-            </div>
-          )}
-          <button type="button" className="btn btn-secondary btn-sm btn-start" onClick={addFixture}>
-            <Plus size={14} strokeWidth={1.75} />
-            Dodaj oprawę
-          </button>
-        </section>
 
-        {/* ---------- Identyfikacja ---------- */}
-        <section className="panel-section">
-          <h3 className="panel-section-title">Słup</h3>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Stan</span>
-              <select className="select" value={status} onChange={(e) => setStatus(e.target.value as PointStatus)}>
-                <option value="existing">Istniejący</option>
-                <option value="planned">Projektowany</option>
-              </select>
-            </label>
-            <label className="field">
-              <span className="label">Nr inwentarzowy</span>
-              <input
-                className="input tabular"
-                value={inventoryId}
-                onChange={(e) => setInventoryId(e.target.value)}
-                placeholder="np. OU-14582"
-                maxLength={60}
-              />
-            </label>
-          </div>
-          <label className="field">
-            <span className="label">Opis / lokalizacja</span>
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="np. ul. Wodzisławska, przy przejściu"
-              maxLength={200}
-            />
-          </label>
-          <label className="field">
-            <span className="label">Treść wyświetlana po skanie</span>
-            <textarea
-              className="textarea textarea-sm"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder="Dowolny tekst…"
-              rows={4}
-            />
-          </label>
-
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Szerokość</span>
-              <input
-                className="input tabular"
-                type="number"
-                step="any"
-                min={-90}
-                max={90}
-                defaultValue={coords.lat}
-                key={`lat-${coords.lat}`}
-                onBlur={(e) => setCoord('lat', e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="label">Długość</span>
-              <input
-                className="input tabular"
-                type="number"
-                step="any"
-                min={-180}
-                max={180}
-                defaultValue={coords.lng}
-                key={`lng-${coords.lng}`}
-                onBlur={(e) => setCoord('lng', e.target.value)}
-                required
-              />
-            </label>
-          </div>
-          {onRequestPick && (
-            <p className="panel-hint">
-              {point ? 'Przeciągnij marker na mapie, aby zmienić położenie.' : 'Kliknij na mapie albo przeciągnij marker.'}
-            </p>
-          )}
-        </section>
-
-        <div className="panel-info">
-          {circuit && (
-            <div className="panel-info-row">
-              <Cable size={14} strokeWidth={1.75} />
-              <div>
-                <div className="panel-info-label">Droga zasilania</div>
-                <div className="path">
-                  <span className="path-node path-sou">{cabinetLabel(circuit.cabinet)}</span>
-                  <span className="path-node path-circuit">{circuitLabel(circuit)}</span>
-                  {(point ? path : parentPoint ? pathFromCabinet(parentPoint, idx) : []).map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="path-node path-link tabular"
-                      onClick={() => onSelectPoint?.(p)}
-                      disabled={!onSelectPoint}
-                    >
-                      {p.number ?? '?'}
-                    </button>
-                  ))}
-                  <span className="path-node path-current tabular">{number || '?'}</span>
+                <div className="field-row">
+                  <label className="field">
+                    <span className="label">Kabel — długość (m)</span>
+                    <input
+                      className="input tabular"
+                      inputMode="decimal"
+                      value={cableLength}
+                      onChange={(e) => setCableLength(e.target.value)}
+                      placeholder={estimatedCable != null ? `≈ ${estimatedCable} z mapy` : ''}
+                    />
+                  </label>
+                  <label className="field">
+                    <span className="label">Typ kabla</span>
+                    <input
+                      className="input"
+                      value={cableType}
+                      onChange={(e) => setCableType(e.target.value)}
+                      placeholder="np. YAKXS 4x35"
+                      maxLength={100}
+                    />
+                  </label>
                 </div>
-                {point && fedCount > 0 && (
-                  <div className="panel-info-muted">
-                    Zasila dalej <span className="tabular">{fedCount}</span> {fedCount === 1 ? 'słup' : 'słupów'}
+
+                <div className="field">
+                  <span className="label">Droga zasilania</span>
+                  <div className="path">
+                    <span className="path-node path-sou">{cabinetLabel(circuit.cabinet)}</span>
+                    <span className="path-node path-circuit">{circuitLabel(circuit)}</span>
+                    {(point ? path : parentPoint ? pathFromCabinet(parentPoint, idx) : []).map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        className="path-node path-link tabular"
+                        onClick={() => onSelectPoint?.(p)}
+                        disabled={!onSelectPoint}
+                      >
+                        {p.number ?? '?'}
+                      </button>
+                    ))}
+                    <span className="path-node path-current tabular">{number || '?'}</span>
                   </div>
-                )}
-                {fullLabel && <div className="panel-info-muted tabular">Oznaczenie: {fullLabel}</div>}
+                </div>
+              </>
+            )}
+          </Section>
+
+          {/* ---------- Oprawy ---------- */}
+          <Section id="fixtures" title="Oprawy" summary={`${fx.main}${fx.sub ? ` · ${fx.sub}` : ''}`} {...sections}>
+            {fixtures.length > 0 && (
+              <div className="fixtures">
+                <div className="fixture-row fixture-head">
+                  <span>Indeks</span>
+                  <span>Faza</span>
+                  <span>Moc W</span>
+                  <span>Typ</span>
+                  <span />
+                </div>
+                {fixtures.map((f) => (
+                  <div key={f.key} className="fixture-row">
+                    <input
+                      className="input input-sm tabular"
+                      value={f.suffix ?? ''}
+                      onChange={(e) => updateFixture(f.key, { suffix: e.target.value || null })}
+                      placeholder="—"
+                      maxLength={5}
+                      aria-label="Indeks oprawy"
+                    />
+                    <select
+                      className="select select-sm"
+                      value={f.phase ?? ''}
+                      onChange={(e) => updateFixture(f.key, { phase: (e.target.value || null) as Phase | null })}
+                      aria-label="Faza"
+                    >
+                      <option value="">—</option>
+                      {PHASES.map((ph) => (
+                        <option key={ph} value={ph}>
+                          {ph}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      className="input input-sm tabular"
+                      type="number"
+                      min={0}
+                      value={f.powerW ?? ''}
+                      onChange={(e) => updateFixture(f.key, { powerW: e.target.value === '' ? null : Number(e.target.value) })}
+                      placeholder="—"
+                      aria-label="Moc w watach"
+                    />
+                    <div className="radios" role="radiogroup" aria-label="Typ oprawy">
+                      {FIXTURE_TYPES.map((t) => (
+                        <label key={t.value} className="radio">
+                          <input
+                            type="radio"
+                            name={`fixture-type-${f.key}`}
+                            checked={f.type === t.value}
+                            onChange={() => updateFixture(f.key, { type: t.value })}
+                          />
+                          {t.label}
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-icon btn-sm"
+                      onClick={() => setFixtures((list) => list.filter((x) => x.key !== f.key))}
+                      aria-label="Usuń oprawę"
+                    >
+                      <X size={14} strokeWidth={1.75} />
+                    </button>
+                    {f.type === 'other' && (
+                      <input
+                        className="input input-sm fixture-model"
+                        value={f.model}
+                        onChange={(e) => updateFixture(f.key, { model: e.target.value })}
+                        placeholder="Jaki typ? (opcjonalnie)"
+                        maxLength={200}
+                        aria-label="Opis typu oprawy"
+                      />
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+            <button type="button" className="btn btn-secondary btn-sm btn-start" onClick={addFixture}>
+              <Plus size={14} strokeWidth={1.75} />
+              Dodaj oprawę
+            </button>
+          </Section>
+
+          {/* ---------- Słup ---------- */}
+          <Section id="pole" title="Słup" summary={poleSummary} {...sections}>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Stan</span>
+                <select className="select" value={status} onChange={(e) => setStatus(e.target.value as PointStatus)}>
+                  <option value="existing">Istniejący</option>
+                  <option value="planned">Projektowany</option>
+                </select>
+              </label>
+              <label className="field">
+                <span className="label">Nr inwentarzowy</span>
+                <input
+                  className="input tabular"
+                  value={inventoryId}
+                  onChange={(e) => setInventoryId(e.target.value)}
+                  placeholder="np. OU-14582"
+                  maxLength={60}
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="label">Opis / lokalizacja</span>
+              <input
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="np. ul. Wodzisławska, przy przejściu"
+                maxLength={200}
+              />
+            </label>
+          </Section>
+
+          {/* ---------- Lokalizacja ---------- */}
+          <Section id="location" title="Lokalizacja" summary={locationSummary || 'Adres, współrzędne'} {...sections}>
+            <div className="panel-info-row">
+              <MapPin size={14} strokeWidth={1.75} />
+              <div>
+                <div className="panel-info-label">Adres</div>
+                <div className={point?.address && !moved ? 'panel-info-value' : 'panel-info-muted'}>{addressText}</div>
               </div>
             </div>
-          )}
-          <div className="panel-info-row">
-            <MapPin size={14} strokeWidth={1.75} />
-            <div>
-              <div className="panel-info-label">Adres</div>
-              <div className={point?.address && !moved ? 'panel-info-value' : 'panel-info-muted'}>{addressText}</div>
+            <div className="panel-info-row">
+              <Navigation size={14} strokeWidth={1.75} />
+              <div>
+                <div className="panel-info-label">Najbliższy słup</div>
+                {nearest ? (
+                  <button
+                    type="button"
+                    className="panel-info-link"
+                    onClick={() => onSelectPoint?.(nearest.point)}
+                    disabled={!onSelectPoint}
+                  >
+                    {pointTitle(nearest.point, idx)}
+                    <span className="panel-info-muted tabular"> · {formatDistance(nearest.distance)}</span>
+                  </button>
+                ) : (
+                  <div className="panel-info-muted">Brak innych słupów</div>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="panel-info-row">
-            <Navigation size={14} strokeWidth={1.75} />
-            <div>
-              <div className="panel-info-label">Najbliższy słup</div>
-              {nearest ? (
-                <button
-                  type="button"
-                  className="panel-info-link"
-                  onClick={() => onSelectPoint?.(nearest.point)}
-                  disabled={!onSelectPoint}
-                >
-                  {pointTitle(nearest.point, idx)}
-                  <span className="panel-info-muted tabular"> · {formatDistance(nearest.distance)}</span>
-                </button>
-              ) : (
-                <div className="panel-info-muted">Brak innych słupów</div>
-              )}
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Szerokość</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  min={-90}
+                  max={90}
+                  defaultValue={coords.lat}
+                  key={`lat-${coords.lat}`}
+                  onBlur={(e) => setCoord('lat', e.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span className="label">Długość</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  min={-180}
+                  max={180}
+                  defaultValue={coords.lng}
+                  key={`lng-${coords.lng}`}
+                  onBlur={(e) => setCoord('lng', e.target.value)}
+                  required
+                />
+              </label>
             </div>
-          </div>
+            {onRequestPick && (
+              <p className="panel-hint panel-hint-tight">
+                {point ? 'Przeciągnij pinezkę na mapie, aby zmienić położenie.' : 'Kliknij na mapie albo przeciągnij pinezkę.'}
+              </p>
+            )}
+          </Section>
+
+          {/* ---------- Szczegóły ---------- */}
+          <Section
+            id="details"
+            title="Szczegóły"
+            summary={content.trim() ? 'Treść po skanie, ID, daty' : 'Brak treści po skanie · ID, daty'}
+            {...sections}
+          >
+            <label className="field">
+              <span className="label">Treść wyświetlana po skanie</span>
+              <textarea
+                className="textarea textarea-sm"
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder="Dowolny tekst…"
+                rows={4}
+              />
+            </label>
+            {point && (
+              <dl className="panel-meta">
+                <div>
+                  <dt>Utworzono</dt>
+                  <dd>{fullDate(point.createdAt)}</dd>
+                </div>
+                <div>
+                  <dt>Ostatni skan</dt>
+                  <dd title={fullDate(point.lastScanAt)}>{timeAgo(point.lastScanAt)}</dd>
+                </div>
+                <div>
+                  <dt>ID</dt>
+                  <dd className="panel-id">{point.id}</dd>
+                </div>
+              </dl>
+            )}
+          </Section>
         </div>
 
-        {point && (
-          <dl className="panel-meta">
-            <div>
-              <dt>Skany</dt>
-              <dd className="tabular">{point.scanCount}</dd>
-            </div>
-            <div>
-              <dt>Ostatni skan</dt>
-              <dd title={fullDate(point.lastScanAt)}>{timeAgo(point.lastScanAt)}</dd>
-            </div>
-            <div>
-              <dt>Utworzono</dt>
-              <dd>{fullDate(point.createdAt)}</dd>
-            </div>
-            <div>
-              <dt>ID</dt>
-              <dd className="panel-id">{point.id}</dd>
-            </div>
-          </dl>
-        )}
-
-        {error && <p className="form-error">{error}</p>}
-        {confirmDelete && fedCount > 0 && (
-          <p className="panel-hint panel-hint-tight">
-            Słupy zasilane z tego słupa zostaną podpięte pod jego poprzednika.
-          </p>
-        )}
-
-        <div className="panel-actions">
-          <button className="btn btn-primary" disabled={save.isPending}>
-            {save.isPending ? 'Zapisywanie…' : point ? 'Zapisz' : 'Dodaj słup'}
-          </button>
-          {point && (
-            <Link className="btn btn-secondary" to={`/admin/qr?p=${point.id}`}>
-              <QrCode size={14} strokeWidth={1.75} />
-              Pokaż QR
-            </Link>
+        {/* ---------- Akcje: zawsze widoczne ---------- */}
+        <div className="panel-foot">
+          {error && <p className="form-error">{error}</p>}
+          {confirmDelete && fedCount > 0 && (
+            <p className="panel-hint panel-hint-tight">Słupy zasilane z tego słupa zostaną podpięte pod jego poprzednika.</p>
           )}
-          <span className="spacer" />
-          {point &&
-            (confirmDelete ? (
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={() => remove.mutate()}
-                disabled={remove.isPending}
-              >
-                Potwierdź usunięcie
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Usuń słup"
-              >
-                <Trash2 size={14} strokeWidth={1.75} />
-              </button>
-            ))}
+          <div className="panel-actions">
+            <button className="btn btn-primary" disabled={save.isPending}>
+              {save.isPending ? 'Zapisywanie…' : point ? 'Zapisz' : 'Dodaj słup'}
+            </button>
+            {point && (
+              <Link className="btn btn-secondary" to={`/admin/qr?p=${point.id}`}>
+                <QrCode size={14} strokeWidth={1.75} />
+                QR
+              </Link>
+            )}
+            <span className="spacer" />
+            {dirty && (
+              <span className="dirty-mark">
+                <span className="dot dot-orange" /> niezapisane
+              </span>
+            )}
+            {point &&
+              (confirmDelete ? (
+                <button type="button" className="btn btn-primary" onClick={() => remove.mutate()} disabled={remove.isPending}>
+                  Potwierdź usunięcie
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-icon"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label="Usuń słup"
+                >
+                  <Trash2 size={14} strokeWidth={1.75} />
+                </button>
+              ))}
+          </div>
         </div>
       </form>
     </aside>
   );
 }
+
+/** „2× LED” + „100 W” / „70–100 W” na kafelek i nagłówek sekcji opraw. */
+function fixtureSummary(list: FixtureInput[]): { main: string; sub: string } {
+  if (!list.length) return { main: 'brak opraw', sub: '' };
+  const types = [...new Set(list.map((f) => f.type))];
+  const typeText =
+    types.length > 1 ? 'różne typy' : types[0] ? FIXTURE_TYPES.find((t) => t.value === types[0])!.label : 'typ ?';
+  const powers = list.map((f) => f.powerW).filter((w): w is number => w != null);
+  const min = Math.min(...powers);
+  const max = Math.max(...powers);
+  return { main: `${list.length}× ${typeText}`, sub: !powers.length ? 'moc ?' : min === max ? `${min} W` : `${min}–${max} W` };
+}
+
+/** "Rybnicka 12, Śródmieście, Żory" → "Rybnicka 12" */
+const streetLine = (address: string) => address.split(',')[0].trim();

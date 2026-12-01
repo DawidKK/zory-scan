@@ -140,6 +140,13 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   wartościami pokazuje „— różne —”; zapisywane są **tylko zmienione pola**. Zmiana oprawy obejmuje **wszystkie oprawy**
   zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
+- **Panel słupa:** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
+  skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Słup, Lokalizacja, Szczegóły. Domyślnie
+  rozwinięte są Oprawy; przeglądarka pamięta, co użytkownik rozwija (nowy słup: Zasilanie + Oprawy). Pasek „Zapisz”
+  jest przyklejony na dole i pokazuje „niezapisane”, gdy coś zmieniono.
+- **Panel szafy:** ten sam układ. Karta: adres, kafelki Obwody (z ostrzeżeniem o przeciążeniu), Słupy (i oprawy),
+  Moc opraw (i moc przyłączeniowa), linia: własność, eksploatacja, zegar. Sekcje: Szafa, Obwody (domyślnie rozwinięte),
+  Lokalizacja, Szczegóły (notatki). Nowa szafa: Szafa + Obwody.
 - **Wskazanie poprzednika:** przycisk „Wskaż” w formularzu słupa, potem kliknięcie słupa na mapie (ustawia też szafę i obwód).
 - **Listy:** „Słupy” i „Szafy SOU” w menu, z wyszukiwaniem; kliknięcie otwiera ten sam formularz edycji co na mapie.
 - **Eksport zestawienia szaf** (strona „Szafy SOU”, przyciski Excel / CSV): zawsze cała sieć, wiersz = szafa.
@@ -195,6 +202,9 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-01:** panel szafy w układzie panelu słupa (karta, zwijane sekcje, przyklejony pasek akcji).
+- **2026-12-01:** panel słupa: karta z najważniejszymi danymi, zwijane sekcje, przyklejony pasek akcji; panel sieci chowany; filtry mapy w lewym pasku.
 
 - **2026-12-01:** wartość zabezpieczenia obwodu (6–32 A lub inna) w panelu szafy, formularzu słupa i skanerze; ostrzeżenie o przeciążeniu fazy.
 - **2026-12-01:** eksport zestawienia szaf do Excela (`.xlsx`) i CSV.

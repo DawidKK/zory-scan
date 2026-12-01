@@ -9,6 +9,7 @@ import type { Cabinet, CabinetInput, Operation, Ownership } from '../lib/types';
 import type { Coords } from './PointPanel';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
+import { Section, useOpenSections } from './Fold';
 
 interface Props {
   /** null = nowa szafa */
@@ -77,26 +78,35 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
     });
   }
 
+  function buildInput(): CabinetInput {
+    return {
+      number: number.trim(),
+      name: name.trim(),
+      notes,
+      ownership,
+      operation,
+      connectionPower: connectionPower.trim(),
+      clockType: clockType.trim(),
+      lat: coords.lat,
+      lng: coords.lng,
+      circuits: circuits.map((c) => ({
+        ...(c.id ? { id: c.id } : {}),
+        number: Number(c.number),
+        description: c.description.trim(),
+        fuseA: c.fuseA,
+      })),
+    };
+  }
+  // Stan z ostatniego zapisu: porównanie pokazuje „niezapisane”, także w zwiniętych sekcjach.
+  const [savedJson, setSavedJson] = useState(() => JSON.stringify(buildInput()));
+  const dirty = !!cabinet && JSON.stringify(buildInput()) !== savedJson;
+
   const save = useMutation({
-    mutationFn: () => {
-      const input: CabinetInput = {
-        number: number.trim(),
-        name: name.trim(),
-        notes,
-        ownership,
-        operation,
-        connectionPower: connectionPower.trim(),
-        clockType: clockType.trim(),
-        lat: coords.lat,
-        lng: coords.lng,
-        circuits: circuits.map((c) => ({
-          ...(c.id ? { id: c.id } : {}),
-          number: Number(c.number),
-          description: c.description.trim(),
-          fuseA: c.fuseA,
-        })),
-      };
-      return cabinet ? api.updateCabinet(cabinet.id, input) : api.createCabinet(input);
+    mutationFn: async () => {
+      const input = buildInput();
+      const saved = await (cabinet ? api.updateCabinet(cabinet.id, input) : api.createCabinet(input));
+      setSavedJson(JSON.stringify(input));
+      return saved;
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['cabinets'] });
@@ -132,296 +142,357 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
     if (value !== '' && Number.isFinite(n)) onCoordsChange({ ...coords, [key]: n });
   }
 
+  const sections = useOpenSections('zs_cabinet_sections', cabinet ? ['circuits'] : ['cabinet', 'circuits'], !cabinet);
+  // Statystyki zapisanych obwodów; zabezpieczenie z formularza, więc ostrzeżenie reaguje od razu.
+  const rows = circuits.map((c) => {
+    const stats = c.id ? circuitStats(c.id, idx) : null;
+    return { c, stats, overload: stats && fuseOverload(stats, c.fuseA) };
+  });
+  const totalFixtures = rows.reduce((n, r) => n + (r.stats?.fixtures ?? 0), 0);
+  const totalPower = rows.reduce((n, r) => n + (r.stats?.powerW ?? 0), 0);
+  const overloaded = rows.filter((r) => r.overload);
+  const romans = circuits.map((c) => toRoman(Number(c.number) || 1)).join(' · ');
+  const ownershipLabel = OWNERSHIPS.find((o) => o.value === ownership)?.label;
+  const operationLabel = OPERATIONS.find((o) => o.value === operation)?.label;
+  const cardMeta = [
+    ownershipLabel && `Własność: ${ownershipLabel}`,
+    operationLabel && `eksploatacja: ${operationLabel.toLowerCase()}`,
+    clockType.trim() && `zegar: ${clockType.trim()}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const cabinetSummary =
+    [name.trim(), ownershipLabel, connectionPower.trim(), clockType.trim()].filter(Boolean).join(' · ') ||
+    'Numer, opis, własność, moc, zegar';
+  const street = cabinet?.address && !moved ? cabinet.address.split(',')[0].trim() : null;
+
   return (
     <aside className="panel" aria-label={cabinet ? 'Edycja szafy SOU' : 'Nowa szafa SOU'}>
       <header className="panel-head">
         <h2 className="panel-title">
           <span className="panel-title-sou" aria-hidden="true" />
-          {cabinet ? cabinetLabel(cabinet) : 'Nowa szafa SOU'}
+          <span className="tabular">{cabinet ? cabinetLabel({ number: number.trim() || cabinet.number }) : 'Nowa szafa SOU'}</span>
         </h2>
         <button className="btn btn-ghost btn-icon btn-sm" onClick={onClose} aria-label="Zamknij">
           <X size={16} strokeWidth={1.75} />
         </button>
       </header>
 
-      <form className="panel-body" onSubmit={submit}>
-        <section className="panel-section">
-          <div className="field-row field-row-narrow">
-            <label className="field">
-              <span className="label">Numer szafy</span>
-              <div className="input-group">
-                <span className="input-prefix">SOU-</span>
-                <input
-                  className="input tabular"
-                  value={number}
-                  onChange={(e) => setNumber(e.target.value)}
-                  placeholder="84"
-                  maxLength={20}
-                  autoFocus={!cabinet}
-                  required
-                />
+      <form className="panel-form" onSubmit={submit}>
+        <div className="panel-body">
+          {/* ---------- Karta szafy: najważniejsze w jednym rzucie oka ---------- */}
+          <div className="pole-card">
+            <div className={cabinet?.address && !moved ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
+              <MapPin size={14} strokeWidth={1.75} />
+              {[cabinet && !moved ? cabinet.address : addressText, name.trim()].filter(Boolean).join(' · ')}
+            </div>
+            <div className="stat-tiles">
+              <div
+                className={`stat-tile ${overloaded.length ? 'stat-tile-warn' : ''}`}
+                title={overloaded.length ? 'Możliwe przeciążenie zabezpieczenia' : undefined}
+              >
+                <div className="stat-tile-label">Obwody</div>
+                <div className="stat-tile-value tabular">{circuits.length}</div>
+                <div className="stat-tile-sub tabular">
+                  {overloaded.length
+                    ? `przeciążenie: ${overloaded.map((r) => toRoman(Number(r.c.number) || 1)).join(', ')}`
+                    : romans || 'brak'}
+                </div>
               </div>
-            </label>
-            <label className="field">
-              <span className="label">Opis / lokalizacja</span>
-              <input
-                className="input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="np. ul. Wodzisławska"
-                maxLength={200}
-              />
-            </label>
-          </div>
-        </section>
-
-        <section className="panel-section">
-          <div className="field-row">
-            <div className="field" role="radiogroup" aria-labelledby="cabinet-ownership">
-              <span className="label" id="cabinet-ownership">Własność</span>
-              {OWNERSHIPS.map((o) => (
-                <label key={o.value} className="radio">
-                  <input type="radio" name="ownership" checked={ownership === o.value} onChange={() => setOwnership(o.value)} />
-                  {o.label}
-                </label>
-              ))}
+              <div className="stat-tile">
+                <div className="stat-tile-label">Słupy</div>
+                <div className="stat-tile-value tabular">{totalPoles}</div>
+                <div className="stat-tile-sub tabular">{totalFixtures} opraw</div>
+              </div>
+              <div className="stat-tile">
+                <div className="stat-tile-label">Moc opraw</div>
+                <div className="stat-tile-value tabular">{formatPower(totalPower)}</div>
+                <div className="stat-tile-sub">{connectionPower.trim() ? `przył. ${connectionPower.trim()}` : 'zainstalowana'}</div>
+              </div>
             </div>
-            <div className="field" role="radiogroup" aria-labelledby="cabinet-operation">
-              <span className="label" id="cabinet-operation">Eksploatacja</span>
-              {OPERATIONS.map((o) => (
-                <label key={o.value} className="radio">
-                  <input type="radio" name="operation" checked={operation === o.value} onChange={() => setOperation(o.value)} />
-                  {o.label}
-                </label>
-              ))}
-            </div>
+            {cardMeta && <div className="pole-card-meta">{cardMeta}</div>}
           </div>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Moc przyłączeniowa</span>
-              <input
-                className="input"
-                value={connectionPower}
-                onChange={(e) => setConnectionPower(e.target.value)}
-                placeholder="np. 15 kW"
-                maxLength={100}
-              />
-            </label>
-            <label className="field">
-              <span className="label">Typ zegara</span>
-              <input
-                className="input"
-                value={clockType}
-                onChange={(e) => setClockType(e.target.value)}
-                placeholder="np. astronomiczny"
-                maxLength={100}
-              />
-            </label>
-          </div>
-        </section>
 
-        <section className="panel-section">
-          <h3 className="panel-section-title">
-            Obwody
-            <span className="panel-section-meta tabular">{circuits.length}</span>
-          </h3>
-          <div className="circuits">
-            {circuits.map((c) => {
-              const stats = c.id ? circuitStats(c.id, idx) : null;
-              const overload = stats && fuseOverload(stats, c.fuseA);
-              const n = Number(c.number) || 1;
-              return (
-                <div key={c.key} className="circuit-row">
-                  <span className="circuit-swatch" style={{ background: circuitColor(n) }} />
-                  <div className="input-group circuit-number">
-                    <span className="input-prefix">Obw.</span>
-                    <input
-                      className="input input-sm tabular"
-                      type="number"
-                      min={1}
-                      max={99}
-                      value={c.number}
-                      onChange={(e) =>
-                        setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, number: e.target.value } : x)))
-                      }
-                      aria-label="Numer obwodu"
-                      required
-                    />
-                  </div>
+          {/* ---------- Szafa ---------- */}
+          <Section id="cabinet" title="Szafa" summary={cabinetSummary} {...sections}>
+            <div className="field-row field-row-narrow">
+              <label className="field">
+                <span className="label">Numer szafy</span>
+                <div className="input-group">
+                  <span className="input-prefix">SOU-</span>
                   <input
-                    className="input input-sm"
-                    value={c.description}
-                    onChange={(e) =>
-                      setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, description: e.target.value } : x)))
-                    }
-                    placeholder="np. kier. Chopina"
-                    maxLength={200}
-                    aria-label="Opis obwodu"
+                    className="input tabular"
+                    value={number}
+                    onChange={(e) => setNumber(e.target.value)}
+                    placeholder="84"
+                    maxLength={20}
+                    autoFocus={!cabinet}
+                    required
                   />
-                  <FuseSelect
-                    small
-                    value={c.fuseA}
-                    onChange={(fuseA) => setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, fuseA } : x)))}
-                  />
-                  {c.id && onDrawCircuit ? (
+                </div>
+              </label>
+              <label className="field">
+                <span className="label">Opis / lokalizacja</span>
+                <input
+                  className="input"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="np. ul. Wodzisławska"
+                  maxLength={200}
+                />
+              </label>
+            </div>
+            <div className="field-row">
+              <div className="field" role="radiogroup" aria-labelledby="cabinet-ownership">
+                <span className="label" id="cabinet-ownership">Własność</span>
+                {OWNERSHIPS.map((o) => (
+                  <label key={o.value} className="radio">
+                    <input type="radio" name="ownership" checked={ownership === o.value} onChange={() => setOwnership(o.value)} />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+              <div className="field" role="radiogroup" aria-labelledby="cabinet-operation">
+                <span className="label" id="cabinet-operation">Eksploatacja</span>
+                {OPERATIONS.map((o) => (
+                  <label key={o.value} className="radio">
+                    <input type="radio" name="operation" checked={operation === o.value} onChange={() => setOperation(o.value)} />
+                    {o.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Moc przyłączeniowa</span>
+                <input
+                  className="input"
+                  value={connectionPower}
+                  onChange={(e) => setConnectionPower(e.target.value)}
+                  placeholder="np. 15 kW"
+                  maxLength={100}
+                />
+              </label>
+              <label className="field">
+                <span className="label">Typ zegara</span>
+                <input
+                  className="input"
+                  value={clockType}
+                  onChange={(e) => setClockType(e.target.value)}
+                  placeholder="np. astronomiczny"
+                  maxLength={100}
+                />
+              </label>
+            </div>
+          </Section>
+
+          {/* ---------- Obwody ---------- */}
+          <Section
+            id="circuits"
+            title="Obwody"
+            summary={[`${circuits.length}`, romans, overloaded.length ? 'przeciążenie' : ''].filter(Boolean).join(' · ')}
+            {...sections}
+          >
+            <div className="circuits">
+              {rows.map(({ c, stats, overload }) => {
+                const n = Number(c.number) || 1;
+                return (
+                  <div key={c.key} className="circuit-row">
+                    <span className="circuit-swatch" style={{ background: circuitColor(n) }} />
+                    <div className="input-group circuit-number">
+                      <span className="input-prefix">Obw.</span>
+                      <input
+                        className="input input-sm tabular"
+                        type="number"
+                        min={1}
+                        max={99}
+                        value={c.number}
+                        onChange={(e) =>
+                          setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, number: e.target.value } : x)))
+                        }
+                        aria-label="Numer obwodu"
+                        required
+                      />
+                    </div>
+                    <input
+                      className="input input-sm"
+                      value={c.description}
+                      onChange={(e) =>
+                        setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, description: e.target.value } : x)))
+                      }
+                      placeholder="np. kier. Chopina"
+                      maxLength={200}
+                      aria-label="Opis obwodu"
+                    />
+                    <FuseSelect
+                      small
+                      value={c.fuseA}
+                      onChange={(fuseA) => setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, fuseA } : x)))}
+                    />
+                    {c.id && onDrawCircuit ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon btn-sm"
+                        onClick={() => onDrawCircuit(c.id!)}
+                        title="Rysuj obwód na mapie: każde kliknięcie dodaje kolejny słup"
+                        aria-label={`Rysuj obwód ${toRoman(n)} na mapie`}
+                      >
+                        <PenLine size={14} strokeWidth={1.75} />
+                      </button>
+                    ) : (
+                      <span />
+                    )}
                     <button
                       type="button"
                       className="btn btn-ghost btn-icon btn-sm"
-                      onClick={() => onDrawCircuit(c.id!)}
-                      title="Rysuj obwód na mapie"
-                      aria-label={`Rysuj obwód ${toRoman(n)} na mapie`}
+                      onClick={() => setCircuits((list) => list.filter((x) => x.key !== c.key))}
+                      aria-label="Usuń obwód"
                     >
-                      <PenLine size={14} strokeWidth={1.75} />
+                      <X size={14} strokeWidth={1.75} />
                     </button>
-                  ) : (
-                    <span />
-                  )}
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    onClick={() => setCircuits((list) => list.filter((x) => x.key !== c.key))}
-                    aria-label="Usuń obwód"
-                  >
-                    <X size={14} strokeWidth={1.75} />
-                  </button>
-                  {stats && stats.poles > 0 && (
-                    <div className="circuit-stats tabular">
-                      {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}
-                      {stats.cableEstimated ? '≈' : ''}
-                      {Math.round(stats.cableM)} m kabla
-                      {overload && (
-                        <span className="circuit-overload" title="Moc / 230 V; orientacyjnie">
-                          przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A &gt; {c.fuseA} A
-                        </span>
-                      )}
-                      {c.id && onSelectCircuit && (
-                        <button type="button" className="field-reset" onClick={() => onSelectCircuit(c.id!)}>
-                          zaznacz słupy
-                        </button>
-                      )}
-                      {stats.powerW > 0 && (
-                        <span className="phase-bar" title="Obciążenie faz">
-                          {PHASES.map((ph) => (
-                            <span key={ph} className="phase-cell">
-                              {ph} {formatPower(stats.phaseW[ph])}
-                            </span>
-                          ))}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-          <button type="button" className="btn btn-secondary btn-sm btn-start" onClick={addCircuit}>
-            <Plus size={14} strokeWidth={1.75} />
-            Dodaj obwód
-          </button>
-          {removedWithPoles.length > 0 && (
-            <p className="panel-hint panel-hint-tight panel-hint-warn">
-              Usuwane obwody mają przypisane słupy — po zapisie staną się nieprzypisane.
-            </p>
-          )}
-          {cabinet && onDrawCircuit && (
-            <p className="panel-hint panel-hint-tight">
-              <PenLine size={12} strokeWidth={1.75} /> rysuje obwód na mapie: każde kliknięcie dodaje kolejny słup.
-            </p>
-          )}
-        </section>
-
-        <section className="panel-section">
-          <label className="field">
-            <span className="label">Notatki</span>
-            <textarea
-              className="textarea textarea-sm"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="np. typ szafy, zabezpieczenia, sterownik…"
-              rows={3}
-            />
-          </label>
-          <div className="field-row">
-            <label className="field">
-              <span className="label">Szerokość</span>
-              <input
-                className="input tabular"
-                type="number"
-                step="any"
-                defaultValue={coords.lat}
-                key={`lat-${coords.lat}`}
-                onBlur={(e) => setCoord('lat', e.target.value)}
-                required
-              />
-            </label>
-            <label className="field">
-              <span className="label">Długość</span>
-              <input
-                className="input tabular"
-                type="number"
-                step="any"
-                defaultValue={coords.lng}
-                key={`lng-${coords.lng}`}
-                onBlur={(e) => setCoord('lng', e.target.value)}
-                required
-              />
-            </label>
-          </div>
-          <p className="panel-hint">
-            {cabinet ? 'Przeciągnij znacznik na mapie, aby zmienić położenie.' : 'Kliknij na mapie albo przeciągnij znacznik.'}
-          </p>
-        </section>
-
-        <div className="panel-info">
-          <div className="panel-info-row">
-            <MapPin size={14} strokeWidth={1.75} />
-            <div>
-              <div className="panel-info-label">Adres</div>
-              <div className={cabinet?.address && !moved ? 'panel-info-value' : 'panel-info-muted'}>{addressText}</div>
+                    {stats && stats.poles > 0 && (
+                      <div className="circuit-stats tabular">
+                        {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}
+                        {stats.cableEstimated ? '≈' : ''}
+                        {Math.round(stats.cableM)} m kabla
+                        {overload && (
+                          <span className="circuit-overload" title="Moc / 230 V; orientacyjnie">
+                            przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A &gt; {c.fuseA} A
+                          </span>
+                        )}
+                        {c.id && onSelectCircuit && (
+                          <button type="button" className="field-reset" onClick={() => onSelectCircuit(c.id!)}>
+                            zaznacz słupy
+                          </button>
+                        )}
+                        {stats.powerW > 0 && (
+                          <span className="phase-bar" title="Obciążenie faz">
+                            {PHASES.map((ph) => (
+                              <span key={ph} className="phase-cell">
+                                {ph} {formatPower(stats.phaseW[ph])}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
+            <button type="button" className="btn btn-secondary btn-sm btn-start" onClick={addCircuit}>
+              <Plus size={14} strokeWidth={1.75} />
+              Dodaj obwód
+            </button>
+            {removedWithPoles.length > 0 && (
+              <p className="panel-hint panel-hint-tight panel-hint-warn">
+                Usuwane obwody mają przypisane słupy — po zapisie staną się nieprzypisane.
+              </p>
+            )}
+          </Section>
+
+          {/* ---------- Lokalizacja ---------- */}
+          <Section id="location" title="Lokalizacja" summary={street ?? 'Adres, współrzędne'} {...sections}>
+            <div className="panel-info-row">
+              <MapPin size={14} strokeWidth={1.75} />
+              <div>
+                <div className="panel-info-label">Adres</div>
+                <div className={cabinet?.address && !moved ? 'panel-info-value' : 'panel-info-muted'}>{addressText}</div>
+              </div>
+            </div>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Szerokość</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  defaultValue={coords.lat}
+                  key={`lat-${coords.lat}`}
+                  onBlur={(e) => setCoord('lat', e.target.value)}
+                  required
+                />
+              </label>
+              <label className="field">
+                <span className="label">Długość</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  defaultValue={coords.lng}
+                  key={`lng-${coords.lng}`}
+                  onBlur={(e) => setCoord('lng', e.target.value)}
+                  required
+                />
+              </label>
+            </div>
+            <p className="panel-hint panel-hint-tight">
+              {cabinet ? 'Przeciągnij znacznik na mapie, aby zmienić położenie.' : 'Kliknij na mapie albo przeciągnij znacznik.'}
+            </p>
+          </Section>
+
+          {/* ---------- Szczegóły ---------- */}
+          <Section
+            id="details"
+            title="Szczegóły"
+            summary={notes.trim() ? notes.trim().split('\n')[0] : 'Notatki, data utworzenia'}
+            {...sections}
+          >
+            <label className="field">
+              <span className="label">Notatki</span>
+              <textarea
+                className="textarea textarea-sm"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="np. typ szafy, sterownik…"
+                rows={3}
+              />
+            </label>
+            {cabinet && (
+              <dl className="panel-meta">
+                <div>
+                  <dt>Utworzono</dt>
+                  <dd>{fullDate(cabinet.createdAt)}</dd>
+                </div>
+              </dl>
+            )}
+          </Section>
         </div>
 
-        {cabinet && (
-          <dl className="panel-meta">
-            <div>
-              <dt>Słupy</dt>
-              <dd className="tabular">{totalPoles}</dd>
-            </div>
-            <div>
-              <dt>Utworzono</dt>
-              <dd>{fullDate(cabinet.createdAt)}</dd>
-            </div>
-          </dl>
-        )}
-
-        {error && <p className="form-error">{error}</p>}
-        {confirmDelete && totalPoles > 0 && (
-          <p className="panel-hint panel-hint-tight panel-hint-warn">
-            <span className="tabular">{totalPoles}</span> słupów z tej szafy stanie się nieprzypisanych.
-          </p>
-        )}
-
-        <div className="panel-actions">
-          <button className="btn btn-primary" disabled={save.isPending || !number.trim()}>
-            {save.isPending ? 'Zapisywanie…' : cabinet ? 'Zapisz' : 'Dodaj szafę'}
-          </button>
-          <span className="spacer" />
-          {cabinet &&
-            (confirmDelete ? (
-              <button type="button" className="btn btn-primary" onClick={() => remove.mutate()} disabled={remove.isPending}>
-                Potwierdź usunięcie
-              </button>
-            ) : (
-              <button
-                type="button"
-                className="btn btn-danger btn-icon"
-                onClick={() => setConfirmDelete(true)}
-                aria-label="Usuń szafę"
-              >
-                <Trash2 size={14} strokeWidth={1.75} />
-              </button>
-            ))}
+        {/* ---------- Akcje: zawsze widoczne ---------- */}
+        <div className="panel-foot">
+          {error && <p className="form-error">{error}</p>}
+          {confirmDelete && totalPoles > 0 && (
+            <p className="panel-hint panel-hint-tight panel-hint-warn">
+              <span className="tabular">{totalPoles}</span> słupów z tej szafy stanie się nieprzypisanych.
+            </p>
+          )}
+          <div className="panel-actions">
+            <button className="btn btn-primary" disabled={save.isPending || !number.trim()}>
+              {save.isPending ? 'Zapisywanie…' : cabinet ? 'Zapisz' : 'Dodaj szafę'}
+            </button>
+            <span className="spacer" />
+            {dirty && (
+              <span className="dirty-mark">
+                <span className="dot dot-orange" /> niezapisane
+              </span>
+            )}
+            {cabinet &&
+              (confirmDelete ? (
+                <button type="button" className="btn btn-primary" onClick={() => remove.mutate()} disabled={remove.isPending}>
+                  Potwierdź usunięcie
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn btn-danger btn-icon"
+                  onClick={() => setConfirmDelete(true)}
+                  aria-label="Usuń szafę"
+                >
+                  <Trash2 size={14} strokeWidth={1.75} />
+                </button>
+              ))}
+          </div>
         </div>
       </form>
     </aside>
