@@ -63,6 +63,15 @@ Oprawy podłącza się naprzemiennie, żeby równomiernie obciążyć sieć: **1
 Formularz i tryb rysowania podpowiadają fazę jako następną po ostatniej oprawie słupa poprzedzającego.
 W panelu szafy widać bilans mocy na fazach dla każdego obwodu.
 
+### 4.2a Zabezpieczenie obwodu
+
+- **Wartość zabezpieczenia** (wkładka bezpiecznikowa w SOU) jest **cechą obwodu**, nie słupa: wszystkie słupy obwodu
+  mają ją wspólną. Typowe wartości: 6, 10, 16, 20, 25, 32 A; „inna…” pozwala wpisać dowolną liczbę 1–630 A (walidacja w API).
+- Edycja w dwóch miejscach: w panelu szafy (wiersz obwodu) i w formularzu słupa pod „Szafa SOU” (z podpowiedzią, że
+  zmiana dotyczy całego obwodu; zapis przez `PATCH /circuits/:id`). Skaner pokazuje ją przy obwodzie („II · 16 A”).
+- **Ostrzeżenie o przeciążeniu** (orientacyjne): prąd najbardziej obciążonej fazy = moc fazy / 230 V, a moc opraw bez
+  fazy doliczamy do tej fazy. Ostrzegamy, gdy prąd przekracza wkładkę. Pomijamy cos φ, prąd rozruchowy i długość kabla.
+
 ### 4.3 Topologia (drzewo zasilania)
 
 - Każdy obwód to **drzewo**: korzenie to słupy zasilane z szafy, krawędź prowadzi od słupa poprzedzającego do słupa.
@@ -90,14 +99,14 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 
 - Kod QR słupa zawiera link `https://<frontend>/scan?p=<id słupa>`, więc działa też aparatem systemowym.
 - Skan zapisuje: słup, czas, user-agent i (opcjonalnie) lokalizację telefonu.
-- Po skanie skaner pokazuje: oznaczenie słupa, szafę, obwód, numer, nr inwentarzowy, oprawy (faza, moc, typ), adres i treść.
+- Po skanie skaner pokazuje: oznaczenie słupa, szafę, obwód (z zabezpieczeniem), numer, nr inwentarzowy, oprawy (faza, moc, typ), adres i treść.
 
 ## 5. Model danych
 
 ```
 cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes,
                  ownership? (city|foreign), operation? (own|foreign), connection_power, clock_type
-circuits         id, cabinet_id, number (int, unikalny w szafie), description
+circuits         id, cabinet_id, number (int, unikalny w szafie), description, fuse_a? (zabezpieczenie, A)
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
                  status (existing|planned), cable_length?, cable_type?
@@ -167,6 +176,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-01 | Zabezpieczenie jako pole obwodu (`circuits.fuse_a`), edytowalne też z formularza słupa | wkładka fizycznie zabezpiecza cały obwód; pole przy słupie pozwalałoby na sprzeczne wartości w jednym obwodzie |
 | 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
@@ -186,6 +196,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-01:** wartość zabezpieczenia obwodu (6–32 A lub inna) w panelu szafy, formularzu słupa i skanerze; ostrzeżenie o przeciążeniu fazy.
 - **2026-12-01:** eksport zestawienia szaf do Excela (`.xlsx`) i CSV.
 - **2026-12-01:** edycja wielu słupów naraz (tryb „Zaznacz wiele”, Ctrl+klik, Shift+klik = odcinek linii, zaznaczenie obwodu z panelu szafy); endpoint `PATCH /points/bulk`.
 

@@ -268,6 +268,22 @@ export function nextSuffix(used: (string | null)[]): string {
 
 /* ---------- Statystyki ---------- */
 
+/** Najczęstsze wkładki bezpiecznikowe na obwodzie oświetleniowym (A). */
+export const FUSE_VALUES = [6, 10, 16, 20, 25, 32];
+
+/**
+ * Orientacyjne przeciążenie zabezpieczenia: prąd najbardziej obciążonej fazy (P / 230 V) większy od wkładki.
+ * Moc opraw bez przypisanej fazy doliczamy do najgorszej fazy (wariant ostrożny).
+ * shortcut: pomija cos φ, prąd rozruchowy i długość kabla; dokładny dobór wkładki to osobne obliczenia.
+ */
+export function fuseOverload(stats: CircuitStats, fuseA: number | null): { phase: Phase; amps: number } | null {
+  if (!fuseA) return null;
+  const phased = PHASES.reduce((sum, ph) => sum + stats.phaseW[ph], 0);
+  const phase = PHASES.reduce((a, b) => (stats.phaseW[b] > stats.phaseW[a] ? b : a));
+  const amps = (stats.phaseW[phase] + stats.powerW - phased) / 230;
+  return amps > fuseA ? { phase, amps } : null;
+}
+
 export interface CircuitStats {
   poles: number;
   fixtures: number;

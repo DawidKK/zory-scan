@@ -3,7 +3,7 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { DB, Database } from '../db/db.module';
 import { cabinets, circuits, points } from '../db/schema';
 import { GeocodeService } from '../points/geocode.service';
-import { CircuitInputDto, CreateCabinetDto, UpdateCabinetDto } from './cabinets.dto';
+import { CircuitInputDto, CreateCabinetDto, UpdateCabinetDto, UpdateCircuitDto } from './cabinets.dto';
 
 @Injectable()
 export class CabinetsService {
@@ -41,7 +41,14 @@ export class CabinetsService {
     if (list.length) {
       await this.db
         .insert(circuits)
-        .values(list.map((c) => ({ cabinetId: cabinet.id, number: c.number, description: c.description?.trim() ?? '' })));
+        .values(
+          list.map((c) => ({
+            cabinetId: cabinet.id,
+            number: c.number,
+            description: c.description?.trim() ?? '',
+            fuseA: c.fuseA ?? null,
+          })),
+        );
     }
     return this.get(cabinet.id);
   }
@@ -87,6 +94,18 @@ export class CabinetsService {
     ]);
   }
 
+  /** Zmiana pojedynczego obwodu (np. zabezpieczenia z formularza słupa) bez wysyłania całej szafy. */
+  async updateCircuit(id: string, dto: UpdateCircuitDto) {
+    if (dto.fuseA === undefined) throw new BadRequestException('Brak zmian do zapisania');
+    const [updated] = await this.db
+      .update(circuits)
+      .set({ fuseA: dto.fuseA })
+      .where(eq(circuits.id, id))
+      .returning();
+    if (!updated) throw new NotFoundException('Nie znaleziono obwodu');
+    return updated;
+  }
+
   private async syncCircuits(cabinetId: string, existingIds: string[], list: CircuitInputDto[]) {
     assertCircuitNumbersUnique(list);
     for (const c of list) {
@@ -109,14 +128,25 @@ export class CabinetsService {
     for (const c of updates) {
       await this.db
         .update(circuits)
-        .set({ number: c.number, description: c.description?.trim() ?? '' })
+        .set({
+          number: c.number,
+          description: c.description?.trim() ?? '',
+          ...(c.fuseA !== undefined ? { fuseA: c.fuseA } : {}),
+        })
         .where(eq(circuits.id, c.id!));
     }
     const created = list.filter((c) => !c.id);
     if (created.length) {
       await this.db
         .insert(circuits)
-        .values(created.map((c) => ({ cabinetId, number: c.number, description: c.description?.trim() ?? '' })));
+        .values(
+          created.map((c) => ({
+            cabinetId,
+            number: c.number,
+            description: c.description?.trim() ?? '',
+            fuseA: c.fuseA ?? null,
+          })),
+        );
     }
   }
 

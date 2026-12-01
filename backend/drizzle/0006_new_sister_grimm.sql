@@ -1,0 +1,1 @@
+ALTER TABLE `circuits` ADD `fuse_a` integer;

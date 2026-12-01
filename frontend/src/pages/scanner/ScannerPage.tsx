@@ -151,7 +151,10 @@ export function ScannerPage() {
                 </div>
                 <div>
                   <dt>Obwód</dt>
-                  <dd className="tabular">{toRoman(state.result.circuitNumber ?? 0)}</dd>
+                  <dd className="tabular">
+                    {toRoman(state.result.circuitNumber ?? 0)}
+                    {state.result.circuitFuseA != null && ` · ${state.result.circuitFuseA} A`}
+                  </dd>
                 </div>
                 <div>
                   <dt>Słup</dt>

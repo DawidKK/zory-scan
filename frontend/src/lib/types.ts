@@ -74,6 +74,8 @@ export interface Circuit {
   cabinetId: string;
   number: number;
   description: string;
+  /** Wartość zabezpieczenia (wkładka bezpiecznikowa) w A. */
+  fuseA: number | null;
 }
 
 /** Szafa oświetlenia ulicznego (SOU). */
@@ -104,7 +106,7 @@ export interface CabinetInput {
   operation: Operation | null;
   connectionPower: string;
   clockType: string;
-  circuits: { id?: string; number: number; description: string }[];
+  circuits: { id?: string; number: number; description: string; fuseA: number | null }[];
 }
 
 export interface ScanResult {
@@ -115,6 +117,7 @@ export interface ScanResult {
   label: string | null;
   cabinetNumber: string | null;
   circuitNumber: number | null;
+  circuitFuseA: number | null;
   number: string | null;
   inventoryId: string | null;
   status: PointStatus;

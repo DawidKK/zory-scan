@@ -37,6 +37,7 @@ export class ScansService {
       label: cabinet && circuit ? poleLabel(cabinet.number, circuit.number, point.number) : null,
       cabinetNumber: cabinet?.number ?? null,
       circuitNumber: circuit?.number ?? null,
+      circuitFuseA: circuit?.fuseA ?? null,
       number: point.number,
       inventoryId: point.inventoryId,
       status: point.status,

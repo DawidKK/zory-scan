@@ -1508,7 +1508,7 @@ button.tree-row {
 }
 .circuit-row {
   display: grid;
-  grid-template-columns: 10px 96px 1fr 28px 28px;
+  grid-template-columns: 10px 80px 1fr auto 28px 28px;
   gap: 6px;
   align-items: center;
 }
@@ -1526,6 +1526,13 @@ button.tree-row {
   margin-top: -2px;
   font-size: 12px;
   color: var(--text-tertiary);
+}
+.circuit-overload {
+  color: var(--brand-orange-text);
+}
+.fuse-custom {
+  width: 64px;
+  flex: none;
 }
 .phase-bar {
   display: inline-flex;

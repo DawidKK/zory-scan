@@ -52,6 +52,8 @@ export const circuits = sqliteTable(
       .references(() => cabinets.id, { onDelete: 'cascade' }),
     number: integer('number').notNull(),
     description: text('description').notNull().default(''),
+    /** Wartość zabezpieczenia obwodu w SOU (wkładka bezpiecznikowa), w amperach. null = nie określono. */
+    fuseA: integer('fuse_a'),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('circuits_cabinet_number_uq').on(t.cabinetId, t.number)],

@@ -9,10 +9,12 @@ import {
   cabinetLabel,
   circuitColor,
   circuitLabel,
+  circuitStats,
   compareNumbers,
   descendants,
   feedOrigin,
   FIXTURE_TYPES,
+  fuseOverload,
   nextPhase,
   nextSuffix,
   PHASES,
@@ -26,6 +28,7 @@ import {
 import { useNetwork } from '../lib/queries';
 import type { FixtureInput, Phase, Point, PointInput, PointStatus } from '../lib/types';
 import { useToast } from './Toast';
+import { FuseSelect } from './FuseSelect';
 
 export interface Coords {
   lat: number;
@@ -107,6 +110,8 @@ export function PointPanel({
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Zmieniona wartość zabezpieczenia; należy do obwodu, więc ważna tylko dla obwodu, przy którym ją wybrano. */
+  const [fuseEdit, setFuseEdit] = useState<{ circuitId: string; value: number | null } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && !picking && onClose();
@@ -116,6 +121,11 @@ export function PointPanel({
 
   const cabinet = cabinetId ? idx.cabinets.get(cabinetId) : undefined;
   const circuit = circuitId ? idx.circuits.get(circuitId) : undefined;
+  const fuse = circuit ? (fuseEdit?.circuitId === circuit.id ? fuseEdit.value : circuit.fuseA) : null;
+  const fuseChanged = !!circuit && fuse !== circuit.fuseA;
+  const circuitPoles = circuit ? idx.byCircuit.get(circuit.id)?.length ?? 0 : 0;
+  const stats = circuit ? circuitStats(circuit.id, idx) : null;
+  const overload = stats && fuseOverload(stats, fuse);
   const suggestion = useMemo(() => suggestNumber(circuitId, parentId, idx, point?.id), [circuitId, parentId, idx, point?.id]);
 
   // Kandydaci na słup poprzedzający: ten sam obwód, bez siebie i słupów, które ten słup zasila (cykl).
@@ -208,7 +218,9 @@ export function PointPanel({
   }
 
   const save = useMutation({
-    mutationFn: () => {
+    mutationFn: async () => {
+      // Zabezpieczenie zapisujemy w obwodzie (wspólne dla wszystkich jego słupów).
+      if (circuit && fuseChanged) await api.updateCircuit(circuit.id, { fuseA: fuse });
       const length = cableLength.trim() === '' ? null : Number(cableLength.replace(',', '.'));
       const input: PointInput = {
         name: name.trim(),
@@ -228,6 +240,7 @@ export function PointPanel({
     },
     onSuccess: (saved) => {
       qc.invalidateQueries({ queryKey: ['points'] });
+      if (fuseChanged) qc.invalidateQueries({ queryKey: ['cabinets'] });
       toast(point ? 'Zapisano zmiany' : 'Dodano słup');
       onSaved?.(saved);
     },
@@ -308,6 +321,31 @@ export function PointPanel({
               </select>
             </label>
           </div>
+          <div className="field-row">
+            <label className="field">
+              <span className="label">Wartość zabezpieczenia</span>
+              <FuseSelect
+                key={circuit?.id ?? 'none'}
+                value={fuse}
+                onChange={(value) => circuit && setFuseEdit({ circuitId: circuit.id, value })}
+                disabled={!circuit}
+              />
+            </label>
+            <span />
+          </div>
+          {circuit && (
+            <p className="panel-hint panel-hint-tight">
+              Wkładka w szafie, wspólna dla całego obwodu {circuitLabel(circuit)} (
+              <span className="tabular">{circuitPoles}</span> {circuitPoles === 1 ? 'słup' : 'słupów'}).
+            </p>
+          )}
+          {overload && (
+            <p className="panel-hint panel-hint-tight panel-hint-warn">
+              Możliwe przeciążenie: faza {overload.phase} pobiera ok.{' '}
+              <span className="tabular">{overload.amps.toFixed(1).replace('.', ',')} A</span> przy wkładce {fuse} A.
+              Wartość orientacyjna (moc / 230 V, zapisane oprawy).
+            </p>
+          )}
           {cabinets.length === 0 && (
             <p className="panel-hint">Brak szaf. Przełącz dodawanie na „SOU” i kliknij na mapie, aby dodać szafę.</p>
           )}

@@ -32,6 +32,21 @@ export class CircuitInputDto {
   @IsString()
   @MaxLength(200)
   description?: string;
+
+  /** undefined = bez zmian, null = wyczyść. */
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(630)
+  fuseA?: number | null;
+}
+
+export class UpdateCircuitDto {
+  @IsOptional()
+  @IsInt({ message: 'Wartość zabezpieczenia musi być liczbą całkowitą (A)' })
+  @Min(1, { message: 'Wartość zabezpieczenia: od 1 do 630 A' })
+  @Max(630, { message: 'Wartość zabezpieczenia: od 1 do 630 A' })
+  fuseA?: number | null;
 }
 
 export class CreateCabinetDto {

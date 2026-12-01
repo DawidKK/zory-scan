@@ -1,5 +1,5 @@
 import { clearToken, getScannerToken, getToken, setToken } from './auth';
-import type { BulkPointsInput, Cabinet, CabinetInput, Point, PointInput, Role, ScanResult, ScanRow } from './types';
+import type { BulkPointsInput, Cabinet, CabinetInput, Circuit, Point, PointInput, Role, ScanResult, ScanRow } from './types';
 
 const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -90,6 +90,9 @@ export const api = {
 
   updateCabinet: (id: string, input: Partial<CabinetInput>) =>
     request<Cabinet>(`/cabinets/${id}`, { method: 'PATCH', auth: 'admin', body: JSON.stringify(input) }),
+
+  updateCircuit: (id: string, input: { fuseA: number | null }) =>
+    request<Circuit>(`/circuits/${id}`, { method: 'PATCH', auth: 'admin', body: JSON.stringify(input) }),
 
   deleteCabinet: (id: string) => request<void>(`/cabinets/${id}`, { method: 'DELETE', auth: 'admin' }),
 

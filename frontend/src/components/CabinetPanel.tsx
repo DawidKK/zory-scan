@@ -3,11 +3,12 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MapPin, PenLine, Plus, Trash2, X } from 'lucide-react';
 import { api } from '../lib/api';
 import { fullDate } from '../lib/format';
-import { cabinetLabel, circuitColor, circuitStats, formatPower, OPERATIONS, OWNERSHIPS, PHASES, toRoman } from '../lib/network';
+import { cabinetLabel, circuitColor, circuitStats, formatPower, fuseOverload, OPERATIONS, OWNERSHIPS, PHASES, toRoman } from '../lib/network';
 import { useNetwork } from '../lib/queries';
 import type { Cabinet, CabinetInput, Operation, Ownership } from '../lib/types';
 import type { Coords } from './PointPanel';
 import { useToast } from './Toast';
+import { FuseSelect } from './FuseSelect';
 
 interface Props {
   /** null = nowa szafa */
@@ -22,7 +23,7 @@ interface Props {
   onSelectCircuit?: (circuitId: string) => void;
 }
 
-type CircuitRow = { key: number; id?: string; number: string; description: string };
+type CircuitRow = { key: number; id?: string; number: string; description: string; fuseA: number | null };
 let rowKey = 0;
 
 export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved, onDrawCircuit, onSelectCircuit }: Props) {
@@ -39,8 +40,14 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   const [clockType, setClockType] = useState(cabinet?.clockType ?? '');
   const [circuits, setCircuits] = useState<CircuitRow[]>(() =>
     cabinet
-      ? cabinet.circuits.map((c) => ({ key: ++rowKey, id: c.id, number: String(c.number), description: c.description }))
-      : [{ key: ++rowKey, number: '1', description: '' }],
+      ? cabinet.circuits.map((c) => ({
+          key: ++rowKey,
+          id: c.id,
+          number: String(c.number),
+          description: c.description,
+          fuseA: c.fuseA,
+        }))
+      : [{ key: ++rowKey, number: '1', description: '', fuseA: null }],
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -66,7 +73,7 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   function addCircuit() {
     setCircuits((list) => {
       const max = Math.max(0, ...list.map((c) => Number(c.number) || 0));
-      return [...list, { key: ++rowKey, number: String(max + 1), description: '' }];
+      return [...list, { key: ++rowKey, number: String(max + 1), description: '', fuseA: null }];
     });
   }
 
@@ -86,6 +93,7 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
           ...(c.id ? { id: c.id } : {}),
           number: Number(c.number),
           description: c.description.trim(),
+          fuseA: c.fuseA,
         })),
       };
       return cabinet ? api.updateCabinet(cabinet.id, input) : api.createCabinet(input);
@@ -220,6 +228,7 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
           <div className="circuits">
             {circuits.map((c) => {
               const stats = c.id ? circuitStats(c.id, idx) : null;
+              const overload = stats && fuseOverload(stats, c.fuseA);
               const n = Number(c.number) || 1;
               return (
                 <div key={c.key} className="circuit-row">
@@ -249,6 +258,11 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                     maxLength={200}
                     aria-label="Opis obwodu"
                   />
+                  <FuseSelect
+                    small
+                    value={c.fuseA}
+                    onChange={(fuseA) => setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, fuseA } : x)))}
+                  />
                   {c.id && onDrawCircuit ? (
                     <button
                       type="button"
@@ -275,6 +289,11 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                       {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}
                       {stats.cableEstimated ? '≈' : ''}
                       {Math.round(stats.cableM)} m kabla
+                      {overload && (
+                        <span className="circuit-overload" title="Moc / 230 V; orientacyjnie">
+                          przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A &gt; {c.fuseA} A
+                        </span>
+                      )}
                       {c.id && onSelectCircuit && (
                         <button type="button" className="field-reset" onClick={() => onSelectCircuit(c.id!)}>
                           zaznacz słupy
