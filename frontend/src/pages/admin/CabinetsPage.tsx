@@ -1,15 +1,34 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, Search } from 'lucide-react';
+import { Download, Plus, Search } from 'lucide-react';
 import { useNetwork } from '../../lib/queries';
 import { cabinetLabel, matchesCabinet, toRoman } from '../../lib/network';
 import { CabinetPanel } from '../../components/CabinetPanel';
+import { useToast } from '../../components/Toast';
+import { cabinetRows, download, exportFileName, toCsv, toXlsx } from '../../lib/export';
 import type { Coords } from '../../components/PointPanel';
 
 export function CabinetsPage() {
   const { idx, cabinets, isLoading, error } = useNetwork();
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<{ id: string; coords: Coords } | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const toast = useToast();
+
+  // Eksport zawsze całej sieci (bez filtra wyszukiwania).
+  async function exportAs(ext: 'xlsx' | 'csv') {
+    setExporting(true);
+    try {
+      const rows = cabinetRows(cabinets, idx);
+      const blob =
+        ext === 'csv' ? new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }) : await toXlsx(rows);
+      download(blob, exportFileName(ext));
+    } catch (err) {
+      toast(`Nie udało się wyeksportować: ${(err as Error).message}`, 'red');
+    } finally {
+      setExporting(false);
+    }
+  }
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -31,6 +50,25 @@ export function CabinetsPage() {
           <Search size={14} strokeWidth={1.75} />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Szukaj, np. SOU-84" />
         </label>
+        <div className="segmented" role="group" aria-label="Eksport zestawienia wszystkich szaf">
+          <button
+            className="segmented-item"
+            onClick={() => exportAs('xlsx')}
+            disabled={exporting || !cabinets.length}
+            title="Zestawienie wszystkich szaf do Excela"
+          >
+            <Download size={14} strokeWidth={1.75} />
+            Excel
+          </button>
+          <button
+            className="segmented-item"
+            onClick={() => exportAs('csv')}
+            disabled={exporting || !cabinets.length}
+            title="Zestawienie wszystkich szaf do CSV (separator ;)"
+          >
+            CSV
+          </button>
+        </div>
         <Link className="btn btn-secondary btn-sm" to="/admin">
           <Plus size={14} strokeWidth={1.75} />
           Dodaj na mapie

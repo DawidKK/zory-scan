@@ -133,6 +133,13 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
 - **Wskazanie poprzednika:** przycisk „Wskaż” w formularzu słupa, potem kliknięcie słupa na mapie (ustawia też szafę i obwód).
 - **Listy:** „Słupy” i „Szafy SOU” w menu, z wyszukiwaniem; kliknięcie otwiera ten sam formularz edycji co na mapie.
+- **Eksport zestawienia szaf** (strona „Szafy SOU”, przyciski Excel / CSV): zawsze cała sieć, wiersz = szafa.
+  Kolumny jak w ewidencji urzędu: Lp, nr ewid. szafy (`SOU-84`), lokalizacja szafy (nazwa albo ulica z adresu), ulice
+  (ze słupów szafy), liczba opraw, liczba słupów, moc oprawy, charakterystyka opraw, charakterystyka słupów, dzielnica,
+  uwagi, termin gwarancji. Liczymy **tylko słupy istniejące** (projektowane pomijamy), słupy bez szafy nie trafiają do
+  zestawienia. Różne wartości mocy/typu są podsumowane, np. `100 ×6, 70 ×2`. Charakterystyka słupów, dzielnica, uwagi
+  i gwarancja są na razie puste (nie zbieramy tych danych). CSV: separator `;` i UTF-8 z BOM (polski Excel).
+  Plik generuje przeglądarka (`frontend/src/lib/export.ts`, `exceljs` ładowany dopiero przy eksporcie).
 - **Panel boczny:** zakładki „Sieć” (drzewo SOU › obwód › słupy) i „Ostatnie skany”.
 
 ## 7. Środowiska i dane
@@ -160,13 +167,15 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
 
 - Przenumerowanie odcinka lub obwodu z podglądem zmian.
-- Import z istniejącej ewidencji (CSV / Excel / GIS) i eksport.
+- Import z istniejącej ewidencji (CSV / Excel / GIS).
+- Eksport: dzielnica (jest w adresie z OSM; lepiej zapisywać osobno przy geokodowaniu), charakterystyka słupów, gwarancja, uwagi; wybór szaf / zakresu.
 - Rzeczywisty przebieg kabla (polilinia z punktami załamania) i odcinki kabli jako osobna encja.
 - Analiza awarii: „co zgaśnie”, gdy padnie zabezpieczenie obwodu albo kabel między słupami.
 - Ostrzeżenie o niezbalansowanych fazach w obwodzie.
@@ -177,6 +186,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-01:** eksport zestawienia szaf do Excela (`.xlsx`) i CSV.
 - **2026-12-01:** edycja wielu słupów naraz (tryb „Zaznacz wiele”, Ctrl+klik, Shift+klik = odcinek linii, zaznaczenie obwodu z panelu szafy); endpoint `PATCH /points/bulk`.
 
 - **2026-11-30:** pinezki słupów (mapa, drzewo) w kolorze obwodu.
