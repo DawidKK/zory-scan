@@ -1715,6 +1715,9 @@ button.tree-row {
 .circuit-number .input {
   width: 100%;
 }
+.circuit-cable {
+  grid-column: 2 / 4;
+}
 .circuit-stats {
   grid-column: 2 / -1;
   display: flex;

@@ -76,6 +76,8 @@ export interface Circuit {
   description: string;
   /** Wartość zabezpieczenia (wkładka bezpiecznikowa) w A. */
   fuseA: number | null;
+  /** Typ kabla obwodu; słup bez własnego typu go dziedziczy. */
+  cableType: string | null;
 }
 
 /** Szafa oświetlenia ulicznego (SOU). */
@@ -106,7 +108,7 @@ export interface CabinetInput {
   operation: Operation | null;
   connectionPower: string;
   clockType: string;
-  circuits: { id?: string; number: number; description: string; fuseA: number | null }[];
+  circuits: { id?: string; number: number; description: string; fuseA: number | null; cableType: string | null }[];
 }
 
 export interface ScanResult {

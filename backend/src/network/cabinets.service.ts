@@ -47,6 +47,7 @@ export class CabinetsService {
             number: c.number,
             description: c.description?.trim() ?? '',
             fuseA: c.fuseA ?? null,
+            cableType: c.cableType?.trim() || null,
           })),
         );
     }
@@ -132,6 +133,7 @@ export class CabinetsService {
           number: c.number,
           description: c.description?.trim() ?? '',
           ...(c.fuseA !== undefined ? { fuseA: c.fuseA } : {}),
+          ...(c.cableType !== undefined ? { cableType: c.cableType?.trim() || null } : {}),
         })
         .where(eq(circuits.id, c.id!));
     }
@@ -145,6 +147,7 @@ export class CabinetsService {
             number: c.number,
             description: c.description?.trim() ?? '',
             fuseA: c.fuseA ?? null,
+            cableType: c.cableType?.trim() || null,
           })),
         );
     }

@@ -288,7 +288,7 @@ export function PointPanel({
   const fx = fixtureSummary(fixtures);
   const phasesText = fixtures.some((f) => f.phase) ? fixtures.map((f) => f.phase ?? '—').join(' · ') : '—';
   const powerSummary = circuit
-    ? [cabinetLabel(circuit.cabinet), circuitLabel(circuit), parentPoint ? `z ${parentPoint.number ?? '?'}` : 'z szafy', cableType.trim()]
+    ? [cabinetLabel(circuit.cabinet), circuitLabel(circuit), parentPoint ? `z ${parentPoint.number ?? '?'}` : 'z szafy', cableType.trim() || circuit.cableType]
         .filter(Boolean)
         .join(' · ')
     : 'Nieprzypisany do obwodu';
@@ -505,7 +505,8 @@ export function PointPanel({
                       className="input"
                       value={cableType}
                       onChange={(e) => setCableType(e.target.value)}
-                      placeholder="np. YAKXS 4x35"
+                      // puste pole = kabel z obwodu
+                      placeholder={circuit.cableType ? `z obwodu: ${circuit.cableType}` : 'np. YAKXS 4x35'}
                       maxLength={100}
                     />
                   </label>

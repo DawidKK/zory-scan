@@ -24,7 +24,7 @@ interface Props {
   onSelectCircuit?: (circuitId: string) => void;
 }
 
-type CircuitRow = { key: number; id?: string; number: string; description: string; fuseA: number | null };
+type CircuitRow = { key: number; id?: string; number: string; description: string; fuseA: number | null; cableType: string };
 let rowKey = 0;
 
 export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved, onDrawCircuit, onSelectCircuit }: Props) {
@@ -47,8 +47,9 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
           number: String(c.number),
           description: c.description,
           fuseA: c.fuseA,
+          cableType: c.cableType ?? '',
         }))
-      : [{ key: ++rowKey, number: '1', description: '', fuseA: null }],
+      : [{ key: ++rowKey, number: '1', description: '', fuseA: null, cableType: '' }],
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,7 +75,7 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   function addCircuit() {
     setCircuits((list) => {
       const max = Math.max(0, ...list.map((c) => Number(c.number) || 0));
-      return [...list, { key: ++rowKey, number: String(max + 1), description: '', fuseA: null }];
+      return [...list, { key: ++rowKey, number: String(max + 1), description: '', fuseA: null, cableType: '' }];
     });
   }
 
@@ -94,6 +95,7 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
         number: Number(c.number),
         description: c.description.trim(),
         fuseA: c.fuseA,
+        cableType: c.cableType.trim() || null,
       })),
     };
   }
@@ -350,6 +352,17 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
                     >
                       <X size={14} strokeWidth={1.75} />
                     </button>
+                    <input
+                      className="input input-sm circuit-cable"
+                      value={c.cableType}
+                      onChange={(e) =>
+                        setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, cableType: e.target.value } : x)))
+                      }
+                      placeholder="Kabel obwodu, np. YAKXS 4x35"
+                      title="Słupy bez własnego typu kabla dziedziczą ten"
+                      maxLength={100}
+                      aria-label="Typ kabla obwodu"
+                    />
                     {stats && stats.poles > 0 && (
                       <div className="circuit-stats tabular">
                         {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}

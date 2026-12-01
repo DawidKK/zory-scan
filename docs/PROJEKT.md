@@ -72,6 +72,14 @@ W panelu szafy widać bilans mocy na fazach dla każdego obwodu.
 - **Ostrzeżenie o przeciążeniu** (orientacyjne): prąd najbardziej obciążonej fazy = moc fazy / 230 V, a moc opraw bez
   fazy doliczamy do tej fazy. Ostrzegamy, gdy prąd przekracza wkładkę. Pomijamy cos φ, prąd rozruchowy i długość kabla.
 
+### 4.2b Typ kabla
+
+- Typ kabla ustawiamy **na obwodzie** (panel szafy, wiersz obwodu), np. `YAKXS 4x35`.
+- Słup **bez własnego typu kabla dziedziczy kabel obwodu**; słup z wpisanym typem ma swój (np. odgałęzienie innym
+  kablem). Wyczyszczenie pola na słupie przywraca dziedziczenie. Formularz słupa pokazuje kabel obwodu jako podpowiedź.
+- Istniejących danych nie zmieniamy: słupy z wpisanym typem zostają przy swoim (także na produkcji).
+- Typ kabla jest wolnym tekstem. Lista typowych kabli z przekrojem wejdzie razem z liczeniem spadku napięcia (backlog).
+
 ### 4.3 Topologia (drzewo zasilania)
 
 - Każdy obwód to **drzewo**: korzenie to słupy zasilane z szafy, krawędź prowadzi od słupa poprzedzającego do słupa.
@@ -106,7 +114,8 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 ```
 cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes,
                  ownership? (city|foreign), operation? (own|foreign), connection_power, clock_type
-circuits         id, cabinet_id, number (int, unikalny w szafie), description, fuse_a? (zabezpieczenie, A)
+circuits         id, cabinet_id, number (int, unikalny w szafie), description, fuse_a? (zabezpieczenie, A),
+                 cable_type? (kabel obwodu, dziedziczony przez słupy)
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
                  status (existing|planned), cable_length?, cable_type?
@@ -183,6 +192,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-01 | Typ kabla na obwodzie jako domyślny, słup może go nadpisać | typowo cały obwód jednym kablem (jedno pole), a odgałęzienia innym kablem nadal da się opisać |
 | 2026-12-01 | Zabezpieczenie jako pole obwodu (`circuits.fuse_a`), edytowalne też z formularza słupa | wkładka fizycznie zabezpiecza cały obwód; pole przy słupie pozwalałoby na sprzeczne wartości w jednym obwodzie |
 | 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
@@ -196,12 +206,15 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Rzeczywisty przebieg kabla (polilinia z punktami załamania) i odcinki kabli jako osobna encja.
 - Analiza awarii: „co zgaśnie”, gdy padnie zabezpieczenie obwodu albo kabel między słupami.
 - Ostrzeżenie o niezbalansowanych fazach w obwodzie.
+- Spadek napięcia w obwodzie na fazach (z przekroju kabla, długości odcinków i obciążenia za odcinkiem); lista typowych kabli.
 - Edycja wielu słupów: „rozłóż fazy L1→L2→L3 kolejno” na zaznaczonym odcinku.
 - Imienne konta użytkowników, role, historia zmian (kto, co, kiedy).
 - Zgłoszenia awarii ze skanera (zdjęcie, opis) przypięte do słupa.
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-01:** typ kabla obwodu; słupy bez własnego typu go dziedziczą.
 
 - **2026-12-01:** panel szafy w układzie panelu słupa (karta, zwijane sekcje, przyklejony pasek akcji).
 - **2026-12-01:** panel słupa: karta z najważniejszymi danymi, zwijane sekcje, przyklejony pasek akcji; panel sieci chowany; filtry mapy w lewym pasku.

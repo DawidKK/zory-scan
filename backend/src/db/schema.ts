@@ -54,6 +54,8 @@ export const circuits = sqliteTable(
     description: text('description').notNull().default(''),
     /** Wartość zabezpieczenia obwodu w SOU (wkładka bezpiecznikowa), w amperach. null = nie określono. */
     fuseA: integer('fuse_a'),
+    /** Typ kabla obwodu (np. "YAKXS 4x35"). Słup bez własnego typu kabla dziedziczy ten. null = nie określono. */
+    cableType: text('cable_type'),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('circuits_cabinet_number_uq').on(t.cabinetId, t.number)],

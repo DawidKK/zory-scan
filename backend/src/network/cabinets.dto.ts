@@ -39,6 +39,12 @@ export class CircuitInputDto {
   @Min(1)
   @Max(630)
   fuseA?: number | null;
+
+  /** undefined = bez zmian, null/pusty = wyczyść. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  cableType?: string | null;
 }
 
 export class UpdateCircuitDto {
