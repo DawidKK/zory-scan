@@ -430,12 +430,43 @@
   min-width: 0;
 }
 .map-side {
+  position: relative;
+  z-index: 900; /* przycisk chowania wystaje na mapę */
   flex: none;
   width: 320px;
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--border);
   background: var(--bg);
+}
+/* Chowanie panelu tylko na szerokim ekranie; na telefonie panel jest pod mapą. */
+@media (min-width: 761px) {
+  .map-side-collapsed {
+    width: 0;
+  }
+  .map-side-collapsed > :not(.map-side-toggle) {
+    display: none;
+  }
+}
+.map-side-toggle {
+  position: absolute;
+  top: 10px;
+  left: -25px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-right: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+.map-side-toggle:hover {
+  background: var(--bg-hover);
+  color: var(--text);
 }
 .map-side-head {
   flex: none;
@@ -610,6 +641,28 @@
 }
 
 /* Filtry nad mapą (np. heatmapa) */
+.sidebar-slot {
+  margin-top: 32px;
+}
+.sidebar-slot .sidebar-section {
+  margin-bottom: 10px;
+}
+.sidebar-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* min-height zamiast height: dłuższa etykieta może zawinąć się do dwóch linii i nie nachodzi na kolejną */
+.sidebar-filters .map-filter {
+  height: auto;
+  min-height: 30px;
+  line-height: 1.25;
+}
+/* select jest wyższy niż wiersz checkboxa, więc nie dajemy mu stałej wysokości */
+.sidebar-filters .map-filter-select {
+  height: auto;
+  margin-bottom: 10px;
+}
 .map-filters {
   position: absolute;
   top: 10px;
@@ -622,6 +675,12 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
+}
+/* Nakładka z filtrami na mapie tylko na telefonie; na szerokim ekranie filtry są w lewym pasku. */
+@media (min-width: 761px) {
+  .map-filters {
+    display: none;
+  }
 }
 .map-filter {
   display: flex;
@@ -1693,6 +1752,10 @@ button.tree-row {
   .map-wrap {
     flex: none;
     height: 60%;
+  }
+  .map-side-toggle,
+  .sidebar-slot {
+    display: none;
   }
   .map-side {
     width: auto;

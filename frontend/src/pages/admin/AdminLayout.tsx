@@ -56,6 +56,9 @@ export function AdminLayout() {
           </NavLink>
         </nav>
 
+        {/* Miejsce na sekcję strony (np. filtry mapy), wstawianą portalem. */}
+        <div id="sidebar-slot" className="sidebar-slot" />
+
         <div className="sidebar-foot">
           <a className="nav-item" href="/scan" target="_blank" rel="noreferrer">
             <ScanLine {...ICON} />

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ListChecks, PenLine, Search, X } from 'lucide-react';
+import { ChevronsLeft, ChevronsRight, ListChecks, PenLine, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
 import { useNetwork, useScans } from '../../lib/queries';
 import { deviceLabel, fullDate, isFresh, timeAgo } from '../../lib/format';
@@ -199,6 +200,15 @@ export function MapPage() {
   const [activeCabinetId, setActiveCabinetId] = useState<string | null>(null);
   const [scope, setScope] = usePref<string>('zs_map_scope', 'all');
   const [sideTab, setSideTab] = usePref<string>('zs_map_side', 'network');
+  const [sideOpen, setSideOpen] = usePref<boolean>('zs_map_side_open', true);
+  // Miejsce w lewym pasku (AdminLayout) na filtry; istnieje dopiero po zamontowaniu layoutu.
+  const [sidebarSlot, setSidebarSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => setSidebarSlot(document.getElementById('sidebar-slot')), []);
+
+  // Mapa zmienia szerokość po schowaniu panelu; Leaflet sam tego nie wykrywa.
+  useEffect(() => {
+    map?.invalidateSize();
+  }, [map, sideOpen]);
 
   // Zakres widoczności: cała sieć / jedna szafa / nieprzypisane.
   const scopeValid = scope === 'all' || scope === 'unassigned' || idx.cabinets.has(scope);
@@ -520,6 +530,41 @@ export function MapPage() {
   const fitCoords = useMemo<Coords[]>(() => [...points, ...cabinets], [points, cabinets]);
   const focusPoint = focusId ? idx.points.get(focusId) ?? null : null;
 
+  const filterItems = (
+    <>
+      <label className="map-filter map-filter-select">
+        <select className="select select-sm" value={activeScope} onChange={(e) => setScope(e.target.value)}>
+          <option value="all">Cała sieć</option>
+          {cabinets.map((c) => (
+            <option key={c.id} value={c.id}>
+              {cabinetLabel(c)}
+              {c.name ? ` · ${c.name}` : ''}
+            </option>
+          ))}
+          <option value="unassigned">Nieprzypisane słupy</option>
+        </select>
+      </label>
+      <label className="map-filter" title="Wyłączone: widać szafy, a słupy tylko wybranej szafy">
+        <input type="checkbox" checked={alwaysPoles} onChange={(e) => setAlwaysPoles(e.target.checked)} />
+        Słupy zawsze widoczne
+      </label>
+      <label className="map-filter">
+        <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} />
+        Linie kablowe
+      </label>
+      <label className="map-filter" title={`Widoczne od przybliżenia ${LABEL_ZOOM}`}>
+        <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
+        Numery słupów
+        {showLabels && zoom < LABEL_ZOOM && <span className="map-filter-meta">przybliż</span>}
+      </label>
+      <label className="map-filter">
+        <input type="checkbox" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} />
+        Heatmapa skanów
+        <span className="map-filter-meta tabular">{totalScans}</span>
+      </label>
+    </>
+  );
+
   return (
     <div className="page page-full">
       <header className="topbar">
@@ -752,41 +797,20 @@ export function MapPage() {
             </div>
           )}
 
-          <div className="map-filters">
-            <label className="map-filter map-filter-select">
-              <select className="select select-sm" value={activeScope} onChange={(e) => setScope(e.target.value)}>
-                <option value="all">Cała sieć</option>
-                {cabinets.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {cabinetLabel(c)}
-                    {c.name ? ` · ${c.name}` : ''}
-                  </option>
-                ))}
-                <option value="unassigned">Nieprzypisane słupy</option>
-              </select>
-            </label>
-            <label className="map-filter" title="Wyłączone: widać szafy, a słupy tylko wybranej szafy">
-              <input type="checkbox" checked={alwaysPoles} onChange={(e) => setAlwaysPoles(e.target.checked)} />
-              Słupy zawsze widoczne
-            </label>
-            <label className="map-filter">
-              <input type="checkbox" checked={showLines} onChange={(e) => setShowLines(e.target.checked)} />
-              Linie kablowe
-            </label>
-            <label className="map-filter" title={`Widoczne od przybliżenia ${LABEL_ZOOM}`}>
-              <input type="checkbox" checked={showLabels} onChange={(e) => setShowLabels(e.target.checked)} />
-              Numery słupów
-              {showLabels && zoom < LABEL_ZOOM && <span className="map-filter-meta">przybliż</span>}
-            </label>
-            <label className="map-filter">
-              <input type="checkbox" checked={showHeat} onChange={(e) => setShowHeat(e.target.checked)} />
-              Heatmapa skanów
-              <span className="map-filter-meta tabular">{totalScans}</span>
-            </label>
-          </div>
+          {/* Na telefonie filtry zostają na mapie; na szerokim ekranie są w lewym pasku (portal niżej). */}
+          <div className="map-filters">{filterItems}</div>
         </div>
 
-        <aside className="map-side" aria-label="Sieć i skany">
+        <aside className={`map-side ${sideOpen ? '' : 'map-side-collapsed'}`} aria-label="Sieć i skany">
+          <button
+            className="map-side-toggle"
+            onClick={() => setSideOpen(!sideOpen)}
+            aria-expanded={sideOpen}
+            aria-label={sideOpen ? 'Schowaj panel sieci' : 'Pokaż panel sieci'}
+            title={sideOpen ? 'Schowaj panel' : 'Pokaż panel'}
+          >
+            {sideOpen ? <ChevronsRight size={14} strokeWidth={1.75} /> : <ChevronsLeft size={14} strokeWidth={1.75} />}
+          </button>
           <div className="side-tabs" role="tablist">
             <button
               role="tab"
@@ -905,6 +929,14 @@ export function MapPage() {
           />
         )}
       </div>
+      {sidebarSlot &&
+        createPortal(
+          <>
+            <div className="sidebar-section">Filtry mapy</div>
+            <div className="sidebar-filters">{filterItems}</div>
+          </>,
+          sidebarSlot,
+        )}
     </div>
   );
 }
