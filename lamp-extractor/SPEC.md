@@ -53,7 +53,7 @@ Sprawdzone 2026-12-03 (etap 1, szczegóły w [RECON.md](RECON.md)).
 | DXF z `GetMap` | odrzucone: plik bez obiektów |
 | `GetFeatureInfo` | samo nie wystarcza (brak geometrii); może potwierdzić latarnię i dać stałe ID |
 | `GetFeatureInfo` z `FILTER_GEOM` (cały obszar naraz) | odrzucone przez serwer (406); nie obchodzimy |
-| Rozpoznawanie symbolu na obrazie WMS (OpenCV, bez ML) | **rekomendowane po etapie 1**: jedyne źródło współrzędnych |
+| Rozpoznawanie symbolu na obrazie WMS (OpenCV, bez ML) | **wybrane**: jedyne źródło współrzędnych |
 
 ## 4. Przepływ działania
 
@@ -87,11 +87,18 @@ więc wzorzec bierzemy z kafla WMS.
   kreskami w kształcie „X”; cały symbol ok. 24 px (ok. 5 m).
 - **Inne obiekty na tej warstwie:** czerwona kropka bez kresek z literą „e”, kropka z „Tr”, puste kółko z „proj.”,
   czerwone linie przewodów z etykietami („eN”, „eNA”…). Nie są latarniami; często nachodzą na symbol latarni.
-- Wyróżnik: czarne kreski (reszta warstwy jest czerwona). _(metoda, progi, dokładność: etap 2–3)_
+- Wyróżnik: czarne kreski (reszta warstwy jest czerwona). 
+
+**Metoda:** z kafla PNG robimy maskę czarnych pikseli i dopasowujemy do niej wzorzec kresek 18×18 px
+(`src/lamp_extractor/latarnia.png`) przez `cv2.matchTemplate` (`TM_CCOEFF_NORMED`). Symbole w WMS są identyczne co do piksela.
+Latarnia to lokalne maksimum o zgodności co najmniej 0,55. Na próbce latarnie mają od 0,87, a fałszywe szczyty do 0,46.
+Pozycja to środek wzorca. Wzorzec pasuje tylko do 0,2 m/px. _(dokładność: etap 3)_
 
 ## 8. Konfiguracja
 
-_(do uzupełnienia)_
+- `MATCH_THRESHOLD` = 0,55 (`config.py`): niższy próg daje więcej trafień na zasłoniętych latarniach, ale poniżej 0,5 pojawiają się fałszywe.
+
+_(reszta do uzupełnienia)_
 
 ## 9. Uruchamianie i odświeżanie danych
 
@@ -110,7 +117,11 @@ Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
 
 ## 11. Jakość i wyniki
 
-_(do uzupełnienia)_
+- **Detekcja na próbce (2026-12-03):** 64 z 64 całych latarni, 0 fałszywych (precision i recall 100%). Trzy latarnie ucięte
+  krawędzią obrazu nie są wykrywane; na mieście rozwiązuje to nakładka kafli.
+- Kontrola niezależna od wzorca: wszystkie czarne piksele próbki należą do wykrytych albo uciętych latarni.
+
+_(reszta do uzupełnienia)_
 
 ## 12. Decyzje projektowe
 
@@ -153,6 +164,7 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 2:** detektor latarni (`detect`), na próbce 64 z 64.
 - **2026-12-03, etap 1:** rozpoznanie usługi (`RECON.md`): DXF i WFS odpadają, zostaje detekcja na obrazie.
 - **2026-12-03, etap 0:** szkielet dokumentu; cel, źródła danych, odrzucone podejścia, opis próbek i symbolu,
   kontrakt z backendem (lampa = słup).

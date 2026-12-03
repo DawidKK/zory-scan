@@ -12,8 +12,9 @@
 |---|---|
 | 0 – przegląd repo | **zrobiony 2026-12-03**, wynik w `lamp-extractor/ARCHITECTURE-AUDIT.md` i szkielet `lamp-extractor/SPEC.md` |
 | 1 – rozpoznanie usługi WMS | **zrobiony 2026-12-03**, wynik w `lamp-extractor/RECON.md`. DXF i WFS odpadają, rekomendacja: detekcja na obrazie. `id` na razie z hasha współrzędnych (decyzja 13) |
-| 2 – detektor | następny, nie zaczęty. Wzorzec z kafla WMS, nie z `probka.tif` (inny rozmiar symbolu) |
-| 3–9 | nie zaczęte |
+| 2 – detektor | **zrobiony 2026-12-03**: na próbce 64 z 64 latarni, 0 fałszywych. Czeka na moją kontrolę wzrokową |
+| 3 – współrzędne | następny, nie zaczęty. Potrzebne współrzędne kilku latarni z QGIS |
+| 4–9 | nie zaczęte |
 
 - **Branch:** `extractor` (utworzony przeze mnie). Nie pracujemy na `main`: migracje wykonują się na produkcji
   przy starcie backendu, więc zmiana schematu wejdzie tam dopiero po merge.

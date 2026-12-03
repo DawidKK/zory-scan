@@ -1,0 +1,21 @@
+[project]
+name = "lamp-extractor"
+version = "0.1.0"
+description = "Lokalizacje latarni ulicznych w Żorach z publicznej usługi WMS"
+requires-python = ">=3.14"
+dependencies = [
+    "numpy>=2.5.5",
+    "opencv-python-headless>=5.1.0.95",
+]
+
+[project.scripts]
+lamp-extractor = "lamp_extractor.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]

@@ -6,3 +6,8 @@ dev-dist/
 *.db
 *.db-journal
 .DS_Store
+.venv/
+__pycache__/
+.pytest_cache/
+lamp-extractor/data/debug/
+lamp-extractor/data/harvest_state.json
