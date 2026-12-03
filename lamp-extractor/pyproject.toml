@@ -7,6 +7,8 @@ dependencies = [
     "numpy>=2.5.5",
     "opencv-python-headless>=5.1.0.95",
     "pyproj>=3.8.0",
+    "requests>=2.34.2",
+    "shapely>=2.2.0",
 ]
 
 [project.scripts]

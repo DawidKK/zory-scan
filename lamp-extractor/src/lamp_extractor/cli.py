@@ -4,6 +4,7 @@ from pathlib import Path
 import cv2
 
 from .detect import detect
+from .harvest import harvest
 
 
 def run_detect(args: argparse.Namespace) -> None:
@@ -28,5 +29,9 @@ def main() -> None:
     command.add_argument('image', type=Path)
     command.add_argument('debug', type=Path, help='gdzie zapisać obraz z zaznaczonymi latarniami')
     command.set_defaults(run=run_detect)
+    command = commands.add_parser('harvest', help='pobierz całe miasto i wykryj latarnie (wznawia przerwane pobieranie)')
+    command.add_argument('--limit', type=int, help='pobierz najwyżej tyle kafli')
+    command.add_argument('--keep-tiles', action='store_true', help='zapisz kafle w data/debug/tiles')
+    command.set_defaults(run=lambda args: harvest(args.limit, args.keep_tiles))
     args = parser.parse_args()
     args.run(args)

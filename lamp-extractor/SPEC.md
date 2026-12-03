@@ -57,9 +57,7 @@ Sprawdzone 2026-12-03 (etap 1, szczegóły w [RECON.md](RECON.md)).
 
 ## 4. Przepływ działania
 
-_(do uzupełnienia po wyborze ścieżki w etapie 1)_
-
-Zarys: granica miasta → siatka kafli → pobranie (DXF albo PNG) → parsowanie albo detekcja → przeliczenie
+Granica miasta (WFS `granice_gminy`) → siatka kafli z nakładką → pobranie PNG (WMS) → detekcja → przeliczenie
 EPSG:2177 → EPSG:4326 → deduplikacja → GeoJSON → import do backendu.
 
 ## 5. Komponenty
@@ -89,16 +87,23 @@ więc wzorzec bierzemy z kafla WMS.
   czerwone linie przewodów z etykietami („eN”, „eNA”…). Nie są latarniami; często nachodzą na symbol latarni.
 - Wyróżnik: czarne kreski (reszta warstwy jest czerwona). 
 
-**Metoda:** z kafla PNG robimy maskę czarnych pikseli i dopasowujemy do niej wzorzec kresek 18×18 px
-(`src/lamp_extractor/latarnia.png`) przez `cv2.matchTemplate` (`TM_CCOEFF_NORMED`). Symbole w WMS są identyczne co do piksela.
-Latarnia to lokalne maksimum o zgodności co najmniej 0,55. Na próbce latarnie mają od 0,87, a fałszywe szczyty do 0,46.
-Pozycja to środek wzorca. Wzorzec pasuje tylko do 0,2 m/px.
+**Metoda** (`detect.py`): wzorzec to symbol wycięty z kafla WMS (`latarnia.png`, 18×18 px, tylko dla 0,2 m/px).
+Dla każdego miejsca liczymy, jaka część czarnych kresek i czerwonej kropki wzorca jest widoczna. Latarnia to lokalne maksimum
+z co najmniej 40% kresek i 30% kropki. Pozycja to środek symbolu.
+
+- **Dlaczego kropka jest wymagana:** w regularnych rzędach kreski sąsiadów układają się w fałszywą latarnię w pustym miejscu.
+- **Dlaczego liczymy pokrycie, a nie korelację:** przy latarniach co ok. 1,5 m kreski nachodzą na siebie i korelacja je gubi.
+- Kropka bywa przesunięta o 1 px względem kresek, więc dopuszczamy takie przesunięcie.
 
 **Współrzędne:** środek piksela → EPSG:2177 (z zakresu kafla) → EPSG:4326 przez `pyproj` (`geo.py`).
 
 ## 8. Konfiguracja
 
-- `MATCH_THRESHOLD` = 0,55 (`config.py`): niższy próg daje więcej trafień na zasłoniętych latarniach, ale poniżej 0,5 pojawiają się fałszywe.
+Wszystko w `config.py`:
+
+- `MIN_DOT` = 0,3 i `MIN_STROKES` = 0,4: progi detekcji (sekcja 7).
+- `PIXEL_M` = 0,2, `TILE_PX` = 3072 (limit serwera), `OVERLAP_M` = 10 (więcej niż symbol, ok. 3,2 m).
+- `REQUEST_INTERVAL_S` = 1: przerwa między zapytaniami.
 
 _(reszta do uzupełnienia)_
 
@@ -119,6 +124,9 @@ Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
 
 ## 11. Jakość i wyniki
 
+- **Całe miasto (2026-12-03):** 222 kafle, 0 błędów, 10 min. 10 815 wykryć, po scaleniu bliższych niż 1 m ok. **10 540 latarni**
+  w granicach miasta. Obejrzane 18 najsłabszych dopasowań: wszystkie to latarnie. Latarnie stojące bliżej niż 1 m od siebie
+  liczą się jako jedna.
 - **Detekcja na próbce (2026-12-03):** 64 z 64 całych latarni, 0 fałszywych (precision i recall 100%). Trzy latarnie ucięte
   krawędzią obrazu nie są wykrywane; na mieście rozwiązuje to nakładka kafli.
 - **Dokładność pozycji (2026-12-03):** do 0,11 m względem tego samego WMS w 4× większym zbliżeniu (12 latarni) i do 0,45 m
@@ -141,6 +149,10 @@ _(reszta do uzupełnienia)_
 
 ## 13. Ograniczenia i znane problemy
 
+- GESUT nie mówi, czyja jest latarnia. Wśród wykrytych mogą być latarnie prywatne (parkingi, osiedla, zakłady).
+- Część latarni ma obok podpis „proj.” (urządzenie projektowane w tym samym miejscu). Traktujemy je jako istniejące, bo mają pełną
+  kropkę, ale nie potwierdziliśmy tego w `GetFeatureInfo`.
+
 ### Do zrobienia PRZED drugim importem: zamiana `id` z hasha na ID z GESUT
 
 Decyzja z 2026-12-03: w pierwszej wersji `id` latarni to hash współrzędnych. Docelowo ma to być `ID_IIP` z GESUT.
@@ -153,7 +165,7 @@ Pierwszego importu to nie dotyczy.
 **Jak to zrobić:**
 
 1. Dla każdej latarni z `lampy_zory.geojson` **z pierwszego importu** zapytać `GetFeatureInfo` o `ID_IIP`
-   (opis w [RECON.md](RECON.md); jedno zapytanie na latarnię, ok. 1–2 h). Nie brać pozycji z tabeli `points`,
+   (opis w [RECON.md](RECON.md); jedno zapytanie na latarnię, ok. 3 h). Nie brać pozycji z tabeli `points`,
    bo słup mógł zostać ręcznie przesunięty.
 2. W bazie podmienić `points.source_id` ze starego hasha na `ID_IIP`.
 3. W extractorze zapisywać `ID_IIP` jako `id`. Dopiero potem uruchomić drugi import.
@@ -168,6 +180,7 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 4:** pobieranie całego miasta (`harvest`), detektor poprawiony dla gęstych rzędów latarni.
 - **2026-12-03, etap 3:** przeliczanie pikseli na współrzędne (`geo.py`), błąd poniżej 0,5 m.
 - **2026-12-03, etap 2:** detektor latarni (`detect`), na próbce 64 z 64.
 - **2026-12-03, etap 1:** rozpoznanie usługi (`RECON.md`): DXF i WFS odpadają, zostaje detekcja na obrazie.
