@@ -4,6 +4,7 @@ from pathlib import Path
 import cv2
 
 from .detect import detect
+from .export import export
 from .harvest import harvest
 
 
@@ -33,5 +34,7 @@ def main() -> None:
     command.add_argument('--limit', type=int, help='pobierz najwyżej tyle kafli')
     command.add_argument('--keep-tiles', action='store_true', help='zapisz kafle w data/debug/tiles')
     command.set_defaults(run=lambda args: harvest(args.limit, args.keep_tiles))
+    command = commands.add_parser('export', help='zapisz pobrane latarnie do data/lampy_zory.geojson')
+    command.set_defaults(run=lambda args: export())
     args = parser.parse_args()
     args.run(args)

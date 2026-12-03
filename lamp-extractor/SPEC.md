@@ -62,7 +62,16 @@ EPSG:2177 → EPSG:4326 → deduplikacja → GeoJSON → import do backendu.
 
 ## 5. Komponenty
 
-_(do uzupełnienia)_ Planowane moduły: `cli`, `config`, `detect`, `geo`, `harvest`, `export`.
+| Moduł | Zadanie |
+|---|---|
+| `cli` | podkomendy `detect`, `harvest`, `export` |
+| `config` | parametry |
+| `harvest` | granica miasta, siatka kafli, pobieranie, wznawianie |
+| `detect` | latarnie na jednym kaflu |
+| `geo` | piksel → EPSG:2177 → EPSG:4326 |
+| `export` | scalanie powtórzeń, filtr granicy, GeoJSON |
+
+Biblioteki: `requests`, `opencv-python-headless`, `numpy`, `pyproj`, `shapely`.
 
 ## 6. Wejścia i wyjścia
 
@@ -71,9 +80,19 @@ _(do uzupełnienia)_ Planowane moduły: `cli`, `config`, `detect`, `geo`, `harve
     zakres E 6549238,99–6549752,20, N 5545984,50–5546295,09.
   - `symbol_1.png` … `symbol_6.png`: wycinki symbolu latarni. `symbol_1` na czystym tle, pozostałe z nachodzącymi
     przewodami i etykietami. Wycinki są powiększone ok. 4× względem TIF-a, więc nie są wzorcem w skali 1:1.
-- **Wynik:** `data/lampy_zory.geojson`, FeatureCollection punktów w EPSG:4326. Planowane `properties`:
-  `id` (stabilne), `source` (`gesut_wms` / `gesut_wfs` / `osm` / `mapillary`), `confidence`, `tile_id`,
-  `extracted_at`. _(schemat i przykład do potwierdzenia w etapie 5)_
+- **Wynik:** `data/lampy_zory.geojson` (ok. 2 MB), FeatureCollection punktów w EPSG:4326, jedna latarnia na linię.
+
+  | Pole `properties` | Znaczenie |
+  |---|---|
+  | `id` | hash współrzędnych EPSG:2177 zaokrąglonych do 0,1 m (⚠️ sekcja 13) |
+  | `source` | `gesut_wms` |
+  | `confidence` | jaka część kresek symbolu była widoczna (0–1) |
+  | `tile_id` | kafel, `wiersz_kolumna` |
+  | `extracted_at` | data pobrania |
+
+  ```json
+  {"type":"Feature","geometry":{"type":"Point","coordinates":[18.6026036,50.0312675]},"properties":{"id":"ce76d4fb1096930e","source":"gesut_wms","confidence":0.94,"tile_id":"6_0","extracted_at":"2026-12-03"}}
+  ```
 - **Pliki pośrednie:** `data/harvest_state.json` (wznawianie), `data/debug/` (obrazy kontrolne); oba poza repo.
 
 ## 7. Algorytm rozpoznawania
@@ -104,12 +123,21 @@ Wszystko w `config.py`:
 - `MIN_DOT` = 0,3 i `MIN_STROKES` = 0,4: progi detekcji (sekcja 7).
 - `PIXEL_M` = 0,2, `TILE_PX` = 3072 (limit serwera), `OVERLAP_M` = 10 (więcej niż symbol, ok. 3,2 m).
 - `REQUEST_INTERVAL_S` = 1: przerwa między zapytaniami.
+- `MERGE_M` = 1: z wykryć bliższych niż tyle metrów zostaje jedno, najlepiej dopasowane.
 
 _(reszta do uzupełnienia)_
 
 ## 9. Uruchamianie i odświeżanie danych
 
-_(do uzupełnienia)_ Python 3.14, zależności wyłącznie przez `uv`.
+Python 3.14, zależności wyłącznie przez `uv`.
+
+`npm run lamps:extract` w korzeniu repo pobiera całe miasto (ok. 10 min) i zapisuje GeoJSON.
+
+- Po przerwaniu uruchom tę samą komendę: dokończy brakujące kafle.
+- Gdy poprzednie pobieranie było kompletne, komenda zaczyna od nowa (odświeżenie danych).
+- Niepełnego pobierania nie da się wyeksportować.
+
+_(import: etap 6)_
 
 ## 10. Integracja z resztą repo
 
@@ -180,6 +208,7 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 5:** eksport do `lampy_zory.geojson` (`export`), 10 539 latarni.
 - **2026-12-03, etap 4:** pobieranie całego miasta (`harvest`), detektor poprawiony dla gęstych rzędów latarni.
 - **2026-12-03, etap 3:** przeliczanie pikseli na współrzędne (`geo.py`), błąd poniżej 0,5 m.
 - **2026-12-03, etap 2:** detektor latarni (`detect`), na próbce 64 z 64.

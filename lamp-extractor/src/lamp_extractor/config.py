@@ -18,3 +18,6 @@ OVERLAP_M = 10
 # Jaka część czerwonej kropki i czarnych kresek latarni musi być widoczna (0–1).
 MIN_DOT = 0.3
 MIN_STROKES = 0.4
+
+# Wykrycia bliższe niż tyle metrów to ta sama latarnia (powtórzenia na nakładkach kafli).
+MERGE_M = 1.0

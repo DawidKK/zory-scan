@@ -7,7 +7,7 @@ import numpy as np
 import requests
 from requests.adapters import HTTPAdapter
 from shapely import box
-from shapely.geometry import shape
+from shapely.geometry import mapping, shape
 from shapely.geometry.base import BaseGeometry
 from urllib3.util import Retry
 
@@ -80,7 +80,8 @@ def tile_lamps(png: bytes, bbox: Bbox) -> list[tuple[float, float, float]]:
 
 def harvest(limit: int | None = None, keep_tiles: bool = False) -> None:
     session = make_session()
-    tiles = make_tiles(fetch_boundary(session))
+    boundary = fetch_boundary(session)
+    tiles = make_tiles(boundary)
     done = json.loads(STATE_FILE.read_text())['tiles'] if STATE_FILE.exists() else {}
     if tiles.keys() <= done.keys():
         done = {}  # poprzednie pobieranie było kompletne, więc to jest odświeżenie danych
@@ -105,7 +106,7 @@ def harvest(limit: int | None = None, keep_tiles: bool = False) -> None:
             (TILES_DIR / f'{tile_id}.png').write_bytes(png)
         # zapis przez plik tymczasowy, żeby przerwanie nie uszkodziło stanu
         temp = STATE_FILE.with_suffix('.tmp')
-        temp.write_text(json.dumps({'total': len(tiles), 'tiles': done}))
+        temp.write_text(json.dumps({'total': len(tiles), 'boundary': mapping(boundary), 'tiles': done}))
         temp.replace(STATE_FILE)
         print(f'[{index}/{len(todo)}] {tile_id}: {len(done[tile_id])} latarni', flush=True)
 
