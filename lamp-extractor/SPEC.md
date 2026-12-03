@@ -1,0 +1,134 @@
+# lamp-extractor: specyfikacja
+
+Żywy, samowystarczalny opis aplikacji. Ma wystarczyć do zbudowania wersji 2.0 bez czytania kodu i bez znajomości
+historii projektu. Aktualizowany na koniec każdego etapu. Sekcje oznaczone _(do uzupełnienia)_ czekają na wyniki
+kolejnych etapów.
+
+## 1. Cel i problem
+
+Aplikacja Zory Scan to ewidencja oświetlenia ulicznego dla urzędu: mapa szaf zasilających, obwodów, słupów i opraw.
+Słupów w Żorach jest kilka tysięcy i nikt nie chce wpisywać ich ręcznie.
+
+`lamp-extractor` to narzędzie wiersza poleceń (Python), uruchamiane okazjonalnie, które wyciąga lokalizacje
+wszystkich latarni ulicznych w Żorach z publicznej usługi mapowej miasta i zapisuje je do pliku
+`data/lampy_zory.geojson` (EPSG:4326). Docelowa dokładność: błąd do 0,5 m.
+
+Dalsze użycie wyniku: skrypt w backendzie importuje plik do tabeli słupów (`points`). **Latarnia z ewidencji
+geodezyjnej = słup w aplikacji.** Zaimportowane słupy pojawiają się na mapie jako nieprzypisane do obwodu; urzędnik
+przypisuje je potem do szaf i obwodów.
+
+Całość ma dać się powtórzyć (np. za pół roku): ekstrakcja, potem import, który dodaje tylko nowe słupy.
+
+## 2. Źródła danych
+
+Sprawdzone 2026-12-02 (GetCapabilities, przez autora planu); weryfikacja w etapie 1.
+
+- **GESUT** (geodezyjna ewidencja sieci uzbrojenia terenu) miasta Żory.
+- **WMS:** `https://geoportal.zory.pl/usluga/iip/wms/geodezja`, wersja 1.3.0, `MaxWidth`/`MaxHeight` = 3072 px.
+  - CRS: CRS:84, EPSG:4326, EPSG:3857, EPSG:2180, **EPSG:2177** (PL-2000 strefa 6, układ roboczy).
+  - Warstwa nadrzędna `siec_elektroenergetyczna`, podwarstwy:
+    `siec_elektroenergetyczna_urzadzenia_punkty` (**tu są latarnie**), `siec_elektroenergetyczna_urzadzenia_linie`,
+    `siec_elektroenergetyczna_urzadzenia_wieloktay` (literówka w nazwie po stronie serwera),
+    `siec_elektroenergetyczna_przewody`.
+  - Podwarstwy widoczne tylko do skali 1:2001. Przy 0,2 m/px skala to ok. 1:714. Piksel nie większy niż ok. 0,5 m.
+  - Warstwy są queryable; `GetFeatureInfo` obsługuje `application/json` i `application/geo+json`.
+  - `GetMap` obsługuje też `application/dxf` (format wektorowy). _(zawartość do sprawdzenia w etapie 1)_
+  - Oś współrzędnych: w WMS 1.3.0 dla EPSG:2177 BBOX to `minN,minE,maxN,maxE` (najpierw północ).
+- **WFS:** `https://geoportal.zory.pl/usluga/iip/wfs/geodezja`. Warstwy: `granice_obrebow`, `Osnowa_pozioma`,
+  `Osnowa_wysokosciowa`, `budynki`, `dzialki`, `granice_gminy`. Bez uzbrojenia terenu. `granice_gminy` służy jako
+  granica miasta.
+- Dostęp: publiczny, bez logowania. Dane są do przeglądania; nie publikujemy surowych kafli, tempo zapytań umiarkowane.
+
+## 3. Sprawdzone i odrzucone podejścia
+
+| Podejście | Wynik |
+|---|---|
+| OpenStreetMap (`highway=street_lamp`) | odrzucone: w Żorach tylko pojedyncze ulice |
+| Publiczny WFS miasta (`https://geoportal.zory.pl/usluga/wfs`: EMUiA, komunikacja, środowisko…) | odrzucone: brak uzbrojenia terenu |
+| WFS geodezji (adres wyżej) | odrzucone jako źródło latarni: brak warstw sieci; używany tylko do granicy miasta |
+| Ortofotomapa + uczenie maszynowe | odrzucone: latarnia to 1–3 piksele |
+| Urząd miasta (eksport danych) | odpada |
+| Mapillary | tylko opcjonalne uzupełnienie i kontrola jakości |
+| DXF z `GetMap` | _(etap 1)_ |
+| `GetFeatureInfo` (JSON) | _(etap 1)_ |
+| Rozpoznawanie symbolu na obrazie WMS (OpenCV, bez ML) | plan B, jeśli DXF i GetFeatureInfo nie dadzą współrzędnych |
+
+## 4. Przepływ działania
+
+_(do uzupełnienia po wyborze ścieżki w etapie 1)_
+
+Zarys: granica miasta → siatka kafli → pobranie (DXF albo PNG) → parsowanie albo detekcja → przeliczenie
+EPSG:2177 → EPSG:4326 → deduplikacja → GeoJSON → import do backendu.
+
+## 5. Komponenty
+
+_(do uzupełnienia)_ Planowane moduły: `cli`, `config`, `detect`, `geo`, `harvest`, `export`.
+
+## 6. Wejścia i wyjścia
+
+- **Próbki** (`.sample/` w korzeniu repo, tylko do odczytu):
+  - `probka.tif`: GeoTIFF RGBA, 2566×1553 px, 0,2 m/px, EPSG:2177, warstwa nadrzędna `siec_elektroenergetyczna`,
+    zakres E 6549238,99–6549752,20, N 5545984,50–5546295,09.
+  - `symbol_1.png` … `symbol_6.png`: wycinki symbolu latarni. `symbol_1` na czystym tle, pozostałe z nachodzącymi
+    przewodami i etykietami. Wycinki są powiększone ok. 4× względem TIF-a, więc nie są wzorcem w skali 1:1.
+- **Wynik:** `data/lampy_zory.geojson`, FeatureCollection punktów w EPSG:4326. Planowane `properties`:
+  `id` (stabilne), `source` (`gesut_wms` / `gesut_wfs` / `osm` / `mapillary`), `confidence`, `tile_id`,
+  `extracted_at`. _(schemat i przykład do potwierdzenia w etapie 5)_
+- **Pliki pośrednie:** `data/harvest_state.json` (wznawianie), `data/debug/` (obrazy kontrolne); oba poza repo.
+
+## 7. Algorytm rozpoznawania
+
+Używany tylko w planie B.
+
+- **Symbol latarni:** czerwone wypełnione kółko (średnica ok. 7 px przy 0,2 m/px) z czterema czarnymi ukośnymi
+  kreskami w kształcie „X”; cały symbol ok. 24 px (ok. 5 m).
+- **Inne obiekty na tej warstwie:** czerwona kropka bez kresek z literą „e”, kropka z „Tr”, puste kółko z „proj.”,
+  czerwone linie przewodów z etykietami („eN”, „eNA”…). Nie są latarniami; często nachodzą na symbol latarni.
+- Wyróżnik: czarne kreski (reszta warstwy jest czerwona). _(metoda, progi, dokładność: etap 2–3)_
+
+## 8. Konfiguracja
+
+_(do uzupełnienia)_
+
+## 9. Uruchamianie i odświeżanie danych
+
+_(do uzupełnienia)_ Python 3.14, zależności wyłącznie przez `uv`.
+
+## 10. Integracja z resztą repo
+
+- Skrypty w głównym `package.json`: `lamps:extract`, `lamps:import`.
+- Kontrakt z backendem: skrypt importu czyta `data/lampy_zory.geojson`, dla każdego punktu sprawdza `id`
+  (kolumna `points.source_id`) i **dodaje tylko nowe słupy**; istniejących nie zmienia ani nie usuwa.
+  Nowy słup: stan „istniejący”, bez obwodu, numeru, opraw i adresu.
+- Import działa tylko na lokalnej bazie plikowej i robi przed zapisem jej kopię.
+- Nie ma osobnego endpointu ani warstwy lamp: słupy widać przez istniejące `GET /points` i mapę.
+
+Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
+
+## 11. Jakość i wyniki
+
+_(do uzupełnienia)_
+
+## 12. Decyzje projektowe
+
+| Decyzja | Powód | Alternatywy |
+|---|---|---|
+| Latarnia = słup w istniejącej tabeli `points` | celem jest uniknięcie ręcznego wpisywania słupów; osobna tabela dublowałaby model | osobna warstwa referencyjna `lamps` |
+| Import dodaje tylko nowe, nie nadpisuje | słupy mogły zostać ręcznie poprawione lub przypisane do obwodu | upsert z nadpisaniem pozycji |
+| Import bez adresów | geokodowanie ma limit ok. 1 zapytania/s, kilka tysięcy słupów to ponad godzina | geokodowanie przy imporcie |
+| Testy tylko w Pythonie | backend i frontend nie mają frameworka testów | dodanie runnera w backendzie |
+| Najpierw DXF / GetFeatureInfo, detekcja obrazu jako plan B | współrzędne z danych wektorowych są dokładne i nie wymagają strojenia | od razu dopasowanie wzorca |
+| CV bez uczenia maszynowego | mapa jest renderowana komputerowo, symbol wygląda zawsze tak samo | model ML |
+
+## 13. Ograniczenia i znane problemy
+
+_(do uzupełnienia)_
+
+## 14. Pomysły na v2
+
+_(do uzupełnienia)_
+
+## 15. Historia zmian
+
+- **2026-12-03, etap 0:** szkielet dokumentu; cel, źródła danych, odrzucone podejścia, opis próbek i symbolu,
+  kontrakt z backendem (lampa = słup).
