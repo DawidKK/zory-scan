@@ -1,5 +1,5 @@
 import { distanceMeters } from './geo';
-import type { Cabinet, Circuit, Fixture, FixtureType, Operation, Ownership, Phase, Point } from './types';
+import type { Cabinet, Circuit, Fixture, FixtureType, Operation, Ownership, Phase, Point, PoleType } from './types';
 
 /* ---------- Formatowanie ---------- */
 
@@ -34,6 +34,12 @@ export const FIXTURE_TYPES: { value: FixtureType; label: string }[] = [
 /** Krótki opis typu oprawy, np. „LED” albo opis wpisany przy „inne”. */
 export const fixtureTypeText = (f: Pick<Fixture, 'type' | 'model'>) =>
   f.type === 'other' ? f.model || 'Inne' : (FIXTURE_TYPES.find((t) => t.value === f.type)?.label ?? f.model);
+export const POLE_TYPES: { value: PoleType; label: string }[] = [
+  { value: 'aluminum', label: 'Aluminiowy' },
+  { value: 'steel', label: 'Stalowy' },
+  { value: 'concrete', label: 'Betonowy' },
+  { value: 'other', label: 'Inny' },
+];
 export const OWNERSHIPS: { value: Ownership; label: string }[] = [
   { value: 'city', label: 'Gmina Miejska Żory' },
   { value: 'foreign', label: 'Obca' },

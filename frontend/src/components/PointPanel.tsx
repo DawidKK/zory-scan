@@ -21,12 +21,13 @@ import {
   pathFromCabinet,
   poleLabel,
   pointTitle,
+  POLE_TYPES,
   suggestNumber,
   suggestPhase,
   toRoman,
 } from '../lib/network';
 import { useNetwork } from '../lib/queries';
-import type { FixtureInput, Phase, Point, PointInput, PointStatus } from '../lib/types';
+import type { FixtureInput, Phase, Point, PointInput, PointStatus, PoleType } from '../lib/types';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
 import { Section, useOpenSections } from './Fold';
@@ -102,6 +103,9 @@ export function PointPanel({
   const [numberTouched, setNumberTouched] = useState(!!point);
   const [inventoryId, setInventoryId] = useState(point?.inventoryId ?? '');
   const [status, setStatus] = useState<PointStatus>(point?.status ?? 'existing');
+  const [poleType, setPoleType] = useState<PoleType | null>(point?.poleType ?? null);
+  const [poleTypeOther, setPoleTypeOther] = useState(point?.poleTypeOther ?? '');
+  const [height, setHeight] = useState(point?.height != null ? String(point.height) : '');
   const [cableLength, setCableLength] = useState(point?.cableLength != null ? String(point.cableLength) : '');
   const [cableType, setCableType] = useState(point?.cableType ?? '');
   const [fixtures, setFixtures] = useState<FixtureRow[]>(() =>
@@ -230,6 +234,9 @@ export function PointPanel({
       number: number.trim() || null,
       inventoryId: inventoryId.trim() || null,
       status,
+      poleType,
+      poleTypeOther,
+      height: height === '' ? null : Number(height),
       cableLength: length != null && Number.isFinite(length) ? length : null,
       cableType: cableType.trim() || null,
       fixtures: fixtures.map(({ key: _key, ...f }) => ({ ...f, suffix: f.suffix?.trim() || null })),
@@ -640,6 +647,48 @@ export function PointPanel({
                 />
               </label>
             </div>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Typ słupa</span>
+                <select
+                  className="select"
+                  value={poleType ?? ''}
+                  onChange={(e) => setPoleType((e.target.value || null) as PoleType | null)}
+                >
+                  <option value="">—</option>
+                  {POLE_TYPES.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span className="label">Wysokość (m)</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  min={0}
+                  max={100}
+                  value={height}
+                  onChange={(e) => setHeight(e.target.value)}
+                  placeholder="np. 8"
+                />
+              </label>
+            </div>
+            {poleType === 'other' && (
+              <label className="field">
+                <span className="label">Jaki typ słupa?</span>
+                <input
+                  className="input"
+                  value={poleTypeOther}
+                  onChange={(e) => setPoleTypeOther(e.target.value)}
+                  placeholder="opcjonalnie"
+                  maxLength={200}
+                />
+              </label>
+            )}
             <label className="field">
               <span className="label">Opis / lokalizacja</span>
               <input

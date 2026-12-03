@@ -85,6 +85,10 @@ export class PointsService implements OnApplicationBootstrap {
         ...network,
         inventoryId: emptyToNull(dto.inventoryId) ?? null,
         status: dto.status ?? 'existing',
+        poleType: dto.poleType ?? null,
+        // opis ma sens tylko dla „inny”
+        poleTypeOther: dto.poleType === 'other' ? (dto.poleTypeOther?.trim() ?? '') : '',
+        height: dto.height ?? null,
         cableLength: dto.cableLength ?? null,
         cableType: emptyToNull(dto.cableType) ?? null,
       })
@@ -118,6 +122,7 @@ export class PointsService implements OnApplicationBootstrap {
     }
 
     const { fixtures: fixtureList, ...fields } = dto;
+    const poleType = fields.poleType !== undefined ? fields.poleType : current.poleType;
     await this.db
       .update(points)
       .set({
@@ -125,6 +130,7 @@ export class PointsService implements OnApplicationBootstrap {
         ...(fields.name !== undefined ? { name: fields.name.trim() } : {}),
         ...(fields.inventoryId !== undefined ? { inventoryId: emptyToNull(fields.inventoryId) } : {}),
         ...(fields.cableType !== undefined ? { cableType: emptyToNull(fields.cableType) } : {}),
+        poleTypeOther: poleType === 'other' ? (fields.poleTypeOther ?? current.poleTypeOther).trim() : '',
         ...network,
         address,
         updatedAt: new Date(),

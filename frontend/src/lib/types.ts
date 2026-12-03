@@ -2,6 +2,7 @@ export type Role = 'scanner' | 'admin';
 
 export type Phase = 'L1' | 'L2' | 'L3';
 export type PointStatus = 'existing' | 'planned';
+export type PoleType = 'aluminum' | 'steel' | 'concrete' | 'other';
 export type FixtureType = 'led' | 'sodium' | 'other';
 export type Ownership = 'city' | 'foreign';
 export type Operation = 'own' | 'foreign';
@@ -37,6 +38,11 @@ export interface Point {
   number: string | null;
   inventoryId: string | null;
   status: PointStatus;
+  poleType: PoleType | null;
+  /** Opis typu, tylko dla poleType = 'other'. */
+  poleTypeOther: string;
+  /** Wysokość słupa w metrach. */
+  height: number | null;
   cableLength: number | null;
   cableType: string | null;
   fixtures: Fixture[];
@@ -56,6 +62,11 @@ export interface PointInput {
   number: string | null;
   inventoryId: string | null;
   status: PointStatus;
+  poleType: PoleType | null;
+  /** Opis typu, tylko dla poleType = 'other'. */
+  poleTypeOther: string;
+  /** Wysokość słupa w metrach. */
+  height: number | null;
   cableLength: number | null;
   cableType: string | null;
   fixtures: FixtureInput[];

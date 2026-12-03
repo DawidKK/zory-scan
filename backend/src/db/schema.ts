@@ -63,6 +63,8 @@ export const circuits = sqliteTable(
 
 export const POINT_STATUSES = ['existing', 'planned'] as const;
 export type PointStatus = (typeof POINT_STATUSES)[number];
+export const POLE_TYPES = ['aluminum', 'steel', 'concrete', 'other'] as const;
+export type PoleType = (typeof POLE_TYPES)[number];
 
 /** Słup oświetleniowy. Kod QR i skany są przypięte do słupa. */
 export const points = sqliteTable(
@@ -85,6 +87,12 @@ export const points = sqliteTable(
     /** Unikalny identyfikator ewidencyjny, np. "OU-14582". */
     inventoryId: text('inventory_id'),
     status: text('status', { enum: POINT_STATUSES }).notNull().default('existing'),
+    /** Typ słupa (materiał). null = nie określono. */
+    poleType: text('pole_type', { enum: POLE_TYPES }),
+    /** Opis typu, tylko dla poleType = 'other' (np. "drewniany"). */
+    poleTypeOther: text('pole_type_other').notNull().default(''),
+    /** Wysokość słupa w metrach. null = nie określono. */
+    height: real('height'),
     /** Długość odcinka kabla od słupa poprzedzającego (lub szafy), w metrach. */
     cableLength: real('cable_length'),
     /** Typ kabla zasilającego, np. "YAKXS 4x35". */

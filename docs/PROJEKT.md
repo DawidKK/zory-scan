@@ -95,11 +95,14 @@ Przy słupie zapisujemy odcinek kabla **od słupa poprzedzającego (lub szafy)**
 Jeśli długość nie jest wpisana, UI pokazuje szacunek z odległości na mapie (oznaczony `≈`).
 Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebiegu).
 
-### 4.5 Atrybuty szafy i oprawy
+### 4.5 Atrybuty szafy, słupa i oprawy
 
 - **Szafa:** własność (`city` = Gmina Miejska Żory / `foreign` = obca) i eksploatacja (`own` = własna / `foreign` = obca).
   Obie wartości są opcjonalne (`null` = nie określono), wybierane radiobuttonami.
   Moc przyłączeniowa i typ zegara to opcjonalne pola tekstowe (na razie bez walidacji formatu).
+- **Słup:** typ `aluminum` (aluminiowy) / `steel` (stalowy) / `concrete` (betonowy) / `other` (inny) i wysokość w metrach
+  (0–100, wpisywana ręcznie). Oba pola są opcjonalne. Opis (`pole_type_other`) jest opcjonalny i zapisywany tylko przy
+  „inny”; przy pozostałych typach API go czyści.
 - **Oprawa:** typ `led` / `sodium` (sodowa) / `other` (inne). Opis tekstowy (`model`) jest opcjonalny i zapisywany tylko
   przy „inne”. Przy LED i sodowej API go czyści.
 
@@ -118,7 +121,8 @@ circuits         id, cabinet_id, number (int, unikalny w szafie), description, f
                  cable_type? (kabel obwodu, dziedziczony przez słupy)
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
-                 status (existing|planned), cable_length?, cable_type?
+                 status (existing|planned), cable_length?, cable_type?,
+                 pole_type? (aluminum|steel|concrete|other), pole_type_other (opis tylko dla other), height? (m)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
                  model (opis tylko dla other), position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
@@ -213,6 +217,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-03:** słup: typ (aluminiowy / stalowy / betonowy / inny) i wysokość.
 
 - **2026-12-01:** typ kabla obwodu; słupy bez własnego typu go dziedziczą.
 
