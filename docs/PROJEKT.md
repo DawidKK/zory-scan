@@ -155,6 +155,9 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   pokazuje słupy **tej jednej szafy** (aktywna szafa zostaje po zamknięciu panelu; kolejne Esc ją czyści). Widoczne są też
   zaznaczony słup i wyniki wyszukiwania. Checkbox „Słupy zawsze widoczne” pokazuje całą sieć. Filtr zakresu
   (konkretna szafa / nieprzypisane) ma pierwszeństwo. Drzewo sieci startuje zwinięte do poziomu SOU.
+- **Grupowanie słupów:** gdy widocznych słupów jest ponad 500, poniżej przybliżenia 17 łączą się w kółka z liczbą
+  (klik przybliża), a z bliska są pinezkami. Zaznaczony słup, rysowany obwód i podświetlone słupy zawsze są pinezkami.
+  Podświetlenie powyżej 500 słupów (np. szerokie wyszukiwanie) też się grupuje.
 - **Wyszukiwarka na mapie** (górna belka): wyniki (szafy i słupy) zostają w kolorze, reszta się wyszarza, tak jak przy
   zaznaczeniu. Zaznaczenie obiektu ma pierwszeństwo przed wyszukiwaniem. Esc czyści pole.
 - **Edycja wielu słupów:** przycisk „Zaznacz wiele” na górnej belce (albo Ctrl/Cmd+klik na słupie) włącza tryb
@@ -207,6 +210,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-03 | Grupowanie słupów przez `supercluster`, nie `leaflet.markercluster` | liczy tylko grupy w kadrze; markercluster wymagałby utworzenia wszystkich 10 tys. pinezek w React |
 | 2026-12-03 | Latarnie z GESUT jako słupy w `points`, bez osobnej tabeli | celem jest uniknięcie ręcznego wpisywania słupów; osobna tabela dublowałaby model |
 | 2026-12-01 | Typ kabla na obwodzie jako domyślny, słup może go nadpisać | typowo cały obwód jednym kablem (jedno pole), a odgałęzienia innym kablem nadal da się opisać |
 | 2026-12-01 | Zabezpieczenie jako pole obwodu (`circuits.fuse_a`), edytowalne też z formularza słupa | wkładka fizycznie zabezpiecza cały obwód; pole przy słupie pozwalałoby na sprzeczne wartości w jednym obwodzie |
@@ -232,6 +236,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-03:** mapa grupuje słupy w kółka z liczbą (płynna przy 10 tys. słupów).
 - **2026-12-03:** import latarni z GESUT jako słupów (10 539 w Żorach), kolumny `source` i `source_id`.
 - **2026-12-03:** słup: sekcja „Wysięgnik” (długość, wysokość, typ).
 - **2026-12-03:** słup: typ (aluminiowy / stalowy / betonowy / inny) i wysokość.

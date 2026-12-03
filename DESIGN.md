@@ -185,6 +185,7 @@ Overlay modala: `rgb(0 0 0 / 0.4)` (light), `rgb(0 0 0 / 0.6)` (dark). Bez blura
 - Panel punktu: blok „Adres” (Nominatim) i „Najbliższy punkt” (nazwa · odległość, klikalne), ikony w `--brand-teal-text`.
 - **Filtry mapy:** pływające pudełko w prawym górnym rogu (`--bg-elevated`, border, radius 6px) z checkboxami. Checkbox 14px, zaznaczony = `--brand-teal-text` z białym ptaszkiem.
 - **Szafa SOU:** niebieski zaokrąglony kwadrat 26×26px (`--sou-blue`, biały obrys 2px, biała błyskawica), stała etykieta `SOU-84` na niebieskim tle. Inny kształt niż pinezka słupa, żeby rozróżnienie nie opierało się tylko na kolorze.
+- **Grupa słupów:** kółko 40px w `--bg-elevated` z obrysem `--border-strong` i liczbą słupów; neutralne, bo w grupie bywają różne obwody.
 - **Słup projektowany:** biała pinezka z przerywanym obrysem w kolorze obwodu; linia kabla do niego przerywana. Kilka opraw na słupie: czarny licznik w rogu pinezki.
 - **Linie kablowe:** odcinek od słupa poprzedzającego (lub szafy) do słupa, 3px w kolorze obwodu. Po zaznaczeniu słupa droga zasilania i słupy zasilane dalej są pogrubione (5px), reszta przygaszona (30%).
 - **Numery słupów:** stałe etykiety (12px, 600) od przybliżenia 17, z fazami opraw w `--text-tertiary`.

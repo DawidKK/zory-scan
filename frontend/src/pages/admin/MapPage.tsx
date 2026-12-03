@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useSearchParams } from 'react-router-dom';
 import { MapContainer, Marker, Polyline, TileLayer, Tooltip, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
+import Supercluster, { type PointFeature } from 'supercluster';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronsLeft, ChevronsRight, ListChecks, PenLine, Search, X } from 'lucide-react';
 import { api } from '../../lib/api';
@@ -62,6 +63,8 @@ const DEFAULT_CENTER: [number, number] = [50.0449, 18.7];
 const DEFAULT_ZOOM = 14;
 /** Od tego przybliżenia przy słupach widać numery. */
 const LABEL_ZOOM = 17;
+/** Powyżej tylu widocznych słupów łączymy je w grupy (do LABEL_ZOOM). */
+const CLUSTER_FROM = 500;
 
 /* ---------- Znaczniki ---------- */
 
@@ -96,6 +99,13 @@ function poleIcon(
   }
   return icon;
 }
+
+const clusterIcon = (count: number, dim: boolean) =>
+  L.divIcon({
+    className: '',
+    html: `<span class="cluster tabular${dim ? ' pin-dim' : ''}">${count}</span>`,
+    iconSize: [40, 40],
+  });
 
 // Szafa SOU: niebieski kwadrat z błyskawicą — inny kształt niż pinezka słupa.
 const SOU_SVG =
@@ -136,8 +146,16 @@ function ClickHandler({ onClick }: { onClick: (c: Coords) => void }) {
   return null;
 }
 
-function ZoomWatcher({ onZoom }: { onZoom: (z: number) => void }) {
-  const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) });
+type View = { zoom: number; bbox: [west: number, south: number, east: number, north: number] };
+
+function ViewWatcher({ onView }: { onView: (v: View) => void }) {
+  const map = useMapEvents({ moveend: () => report() });
+  const report = useCallback(() => {
+    // zapas wokół kadru, żeby przy przesuwaniu mapy nie było pustych brzegów
+    const b = map.getBounds().pad(0.3);
+    onView({ zoom: map.getZoom(), bbox: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()] });
+  }, [map, onView]);
+  useEffect(report, [report]);
   return null;
 }
 
@@ -182,7 +200,8 @@ export function MapPage() {
   const focusId = params.get('point');
   const [selection, setSelection] = useState<Selection>(null);
   const [map, setMap] = useState<L.Map | null>(null);
-  const [zoom, setZoom] = useState(DEFAULT_ZOOM);
+  const [view, setView] = useState<View | null>(null);
+  const zoom = view?.zoom ?? DEFAULT_ZOOM;
   const [addMode, setAddMode] = useState<AddMode>('point');
   const [draw, setDraw] = useState<Draw>(null);
   const [pick, setPick] = useState<((p: Point) => void) | null>(null);
@@ -290,6 +309,22 @@ export function MapPage() {
   const isHighlighted = (p: Point) =>
     !highlight ||
     (highlight.points ? highlight.points.has(p.id) : !!p.circuitId && !!highlight.circuits?.has(p.circuitId));
+
+  // Dużo słupów: grupy zamiast pinezek, a rysujemy tylko to, co jest w kadrze. Wyróżnione słupy zostają pinezkami.
+  const { pins: pinned, clusters } = useMemo(() => {
+    if (visiblePoints.length <= CLUSTER_FROM) return { pins: visiblePoints, clusters: null };
+    const highlightAsPins = !!highlight && (!highlight.points || highlight.points.size <= CLUSTER_FROM);
+    const pins: Point[] = [];
+    const rest: PointFeature<{ point: Point }>[] = [];
+    for (const p of visiblePoints) {
+      if (p.id === selectedId || (highlightAsPins && isHighlighted(p))) pins.push(p);
+      else rest.push({ type: 'Feature', geometry: { type: 'Point', coordinates: [p.lng, p.lat] }, properties: { point: p } });
+    }
+    return { pins, clusters: new Supercluster<{ point: Point }, {}>({ radius: 60, extent: 256, maxZoom: LABEL_ZOOM - 1 }).load(rest) };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visiblePoints, highlight, selectedId]);
+  const inView = useMemo(() => (clusters && view ? clusters.getClusters(view.bbox, view.zoom) : []), [clusters, view]);
+  const shownPoints = [...pinned, ...inView.flatMap((f) => ('point' in f.properties ? [f.properties.point] : []))];
 
   /* ---------- Akcje ---------- */
 
@@ -630,7 +665,7 @@ export function MapPage() {
               maxZoom={19}
             />
             <ClickHandler onClick={onMapClick} />
-            <ZoomWatcher onZoom={setZoom} />
+            <ViewWatcher onView={setView} />
             <FitOnce coords={fitCoords} focus={focusPoint} ready={!isLoading} />
             {showHeat && heatPoints.length > 0 && <HeatLayer points={heatPoints} />}
 
@@ -679,7 +714,22 @@ export function MapPage() {
               );
             })}
 
-            {visiblePoints.map((p) => {
+            {inView.map((f) => {
+              if (!('cluster' in f.properties)) return null;
+              const { cluster_id: id, point_count: count } = f.properties;
+              const [lng, lat] = f.geometry.coordinates;
+              return (
+                <Marker
+                  key={`cluster-${id}`}
+                  position={[lat, lng]}
+                  icon={clusterIcon(count, !!highlight)}
+                  title={`Słupy: ${count}. Kliknij, aby przybliżyć`}
+                  eventHandlers={{ click: () => map?.flyTo([lat, lng], clusters!.getClusterExpansionZoom(id), { duration: 0.4 }) }}
+                />
+              );
+            })}
+
+            {shownPoints.map((p) => {
               const isSelected = selection?.kind === 'point' && selection.mode === 'edit' && selection.id === p.id;
               const pos: [number, number] = isSelected ? [selection.coords.lat, selection.coords.lng] : [p.lat, p.lng];
               const state = isSelected || multi?.has(p.id) ? 'selected' : draw?.fromId === p.id ? 'selected' : isFresh(p.lastScanAt) ? 'fresh' : 'normal';

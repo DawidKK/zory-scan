@@ -1015,6 +1015,23 @@
 .pin-planned .pin-eye {
   fill: var(--pin, var(--brand-red));
 }
+/* Grupa słupów: kółko z liczbą, neutralne (w grupie bywają różne obwody) */
+.cluster {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+.cluster:hover {
+  background: var(--bg-hover);
+}
 .pin-dim {
   opacity: 0.4;
 }
