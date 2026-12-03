@@ -206,6 +206,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 9. Backlog / pomysły
 
+- **Przed drugim importem latarni z GESUT:** zamienić ich `id` z hasha współrzędnych na ID z GESUT, inaczej import może
+  zdublować słupy. Kroki: [lamp-extractor/SPEC.md](../lamp-extractor/SPEC.md), sekcja 13.
 - Przenumerowanie odcinka lub obwodu z podglądem zmian.
 - Import z istniejącej ewidencji (CSV / Excel / GIS).
 - Eksport: dzielnica (jest w adresie z OSM; lepiej zapisywać osobno przy geokodowaniu), charakterystyka słupów, gwarancja, uwagi; wybór szaf / zakresu.

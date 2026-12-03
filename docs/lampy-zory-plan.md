@@ -11,8 +11,9 @@
 | Etap | Stan |
 |---|---|
 | 0 – przegląd repo | **zrobiony 2026-12-03**, wynik w `lamp-extractor/ARCHITECTURE-AUDIT.md` i szkielet `lamp-extractor/SPEC.md` |
-| 1 – rozpoznanie usługi WMS | **następny, nie zaczęty.** Wymaga mojej zgody na zapytania do serwera miasta |
-| 2–9 | nie zaczęte |
+| 1 – rozpoznanie usługi WMS | **zrobiony 2026-12-03**, wynik w `lamp-extractor/RECON.md`. DXF i WFS odpadają, rekomendacja: detekcja na obrazie. `id` na razie z hasha współrzędnych (decyzja 13) |
+| 2 – detektor | następny, nie zaczęty. Wzorzec z kafla WMS, nie z `probka.tif` (inny rozmiar symbolu) |
+| 3–9 | nie zaczęte |
 
 - **Branch:** `extractor` (utworzony przeze mnie). Nie pracujemy na `main`: migracje wykonują się na produkcji
   przy starcie backendu, więc zmiana schematu wejdzie tam dopiero po merge.
@@ -117,6 +118,8 @@ Mają pierwszeństwo przed wszystkim, co mogłoby sugerować inaczej. Uzasadnien
 11. **`.sample/` zostaje w repo** (już zacommitowany w `d2087a4`); ewentualne usunięcie później.
 12. **Dokumentacja aplikacji** (`SPEC.md`, `RECON.md`, `README.md`) w `lamp-extractor/`, po polsku.
     `docs/PROJEKT.md` aktualizujemy w etapie 6, gdy import zmieni model danych (wymóg z `CLAUDE.md`).
+13. **`id` latarni w pierwszej wersji to hash współrzędnych.** ⚠️ **Przed drugim importem trzeba zamienić je na ID z GESUT**,
+    inaczej import może zdublować słupy. Kroki: `lamp-extractor/SPEC.md`, sekcja 13.
 
 ## 3. Próbki i symbol latarni (ustalone)
 
@@ -178,7 +181,7 @@ walidacja `class-validator`, komunikaty błędów po polsku, konfiguracja w `bac
 pojedyncze cudzysłowy, średniki, do ok. 120 znaków, commity krótkie po angielsku („Add …”), UI i dokumentacja po polsku,
 w UI mówimy „słup”.
 
-### Etap 1 – Rozpoznanie usługi (bez pisania detektora) ⬅ następny
+### Etap 1 – Rozpoznanie usługi (bez pisania detektora) ✅ (zrobiony 2026-12-03)
 
 > **Przed pierwszym zapytaniem do serwera miasta poproś mnie o zgodę.** Zakres: kilkanaście pojedynczych zapytań
 > na obszarze próbki. `User-Agent` z nazwą projektu (np. `lamp-extractor`), **bez moich danych osobowych**.
@@ -271,8 +274,7 @@ Moduł: `export.py`
 1. **Deduplikacja:** wykrycia z nakładających się kafli → łącz punkty bliżej niż ~1 m (średnia pozycja).
 2. Odfiltruj punkty spoza granicy miasta.
 3. Zapisz `data/lampy_zory.geojson` (EPSG:4326). Atrybuty każdej latarni:
-   `id` (**stabilne między uruchomieniami**, np. hash współrzędnych zaokrąglonych w EPSG:2177 albo identyfikator obiektu
-   z GESUT, jeśli etap 1 go da – od tego zależy, czy ponowny import nie zdubluje słupów),
+   `id` (na razie hash współrzędnych zaokrąglonych w EPSG:2177; przed drugim importem zamiana na ID z GESUT, decyzja 13),
    `source` (`gesut_wms` / `gesut_wfs` / `osm` / `mapillary`),
    `confidence` (wynik dopasowania; 1 dla danych wektorowych), `tile_id`, `extracted_at`.
 4. Podsumowanie w konsoli: liczba latarni, liczba kafli, czas, kafle z błędami.
@@ -326,6 +328,7 @@ Moduł: `export.py`
 
 ### Poza zakresem (na później)
 
+- **Przed drugim importem:** zamiana `id` z hasha na ID z GESUT (decyzja 13).
 - Uzupełnianie adresów zaimportowanych słupów w tle (Nominatim, ok. 1 zapytanie/s).
 - Komenda cofania importu i sam import na produkcję (Turso).
 - Usunięcie `.sample/` z repo.

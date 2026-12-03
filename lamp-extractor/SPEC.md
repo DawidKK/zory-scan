@@ -21,7 +21,7 @@ Całość ma dać się powtórzyć (np. za pół roku): ekstrakcja, potem import
 
 ## 2. Źródła danych
 
-Sprawdzone 2026-12-02 (GetCapabilities, przez autora planu); weryfikacja w etapie 1.
+Sprawdzone 2026-12-03 (etap 1, szczegóły w [RECON.md](RECON.md)).
 
 - **GESUT** (geodezyjna ewidencja sieci uzbrojenia terenu) miasta Żory.
 - **WMS:** `https://geoportal.zory.pl/usluga/iip/wms/geodezja`, wersja 1.3.0, `MaxWidth`/`MaxHeight` = 3072 px.
@@ -31,8 +31,9 @@ Sprawdzone 2026-12-02 (GetCapabilities, przez autora planu); weryfikacja w etapi
     `siec_elektroenergetyczna_urzadzenia_wieloktay` (literówka w nazwie po stronie serwera),
     `siec_elektroenergetyczna_przewody`.
   - Podwarstwy widoczne tylko do skali 1:2001. Przy 0,2 m/px skala to ok. 1:714. Piksel nie większy niż ok. 0,5 m.
-  - Warstwy są queryable; `GetFeatureInfo` obsługuje `application/json` i `application/geo+json`.
-  - `GetMap` obsługuje też `application/dxf` (format wektorowy). _(zawartość do sprawdzenia w etapie 1)_
+  - Warstwy są queryable; `GetFeatureInfo` (JSON) zwraca rodzaj obiektu
+    (latarnia: `KOD_OBIEKTU` = `SUEO (GUPELA)`) i stałe `ID_IIP`, ale bez geometrii.
+  - `GetMap` obsługuje też `application/dxf`, ale plik nie zawiera żadnych obiektów.
   - Oś współrzędnych: w WMS 1.3.0 dla EPSG:2177 BBOX to `minN,minE,maxN,maxE` (najpierw północ).
 - **WFS:** `https://geoportal.zory.pl/usluga/iip/wfs/geodezja`. Warstwy: `granice_obrebow`, `Osnowa_pozioma`,
   `Osnowa_wysokosciowa`, `budynki`, `dzialki`, `granice_gminy`. Bez uzbrojenia terenu. `granice_gminy` służy jako
@@ -49,9 +50,10 @@ Sprawdzone 2026-12-02 (GetCapabilities, przez autora planu); weryfikacja w etapi
 | Ortofotomapa + uczenie maszynowe | odrzucone: latarnia to 1–3 piksele |
 | Urząd miasta (eksport danych) | odpada |
 | Mapillary | tylko opcjonalne uzupełnienie i kontrola jakości |
-| DXF z `GetMap` | _(etap 1)_ |
-| `GetFeatureInfo` (JSON) | _(etap 1)_ |
-| Rozpoznawanie symbolu na obrazie WMS (OpenCV, bez ML) | plan B, jeśli DXF i GetFeatureInfo nie dadzą współrzędnych |
+| DXF z `GetMap` | odrzucone: plik bez obiektów |
+| `GetFeatureInfo` | samo nie wystarcza (brak geometrii); może potwierdzić latarnię i dać stałe ID |
+| `GetFeatureInfo` z `FILTER_GEOM` (cały obszar naraz) | odrzucone przez serwer (406); nie obchodzimy |
+| Rozpoznawanie symbolu na obrazie WMS (OpenCV, bez ML) | **rekomendowane po etapie 1**: jedyne źródło współrzędnych |
 
 ## 4. Przepływ działania
 
@@ -78,7 +80,8 @@ _(do uzupełnienia)_ Planowane moduły: `cli`, `config`, `detect`, `geo`, `harve
 
 ## 7. Algorytm rozpoznawania
 
-Używany tylko w planie B.
+Rozmiary poniżej dotyczą `probka.tif`. Na kaflach WMS (0,2 m/px) symbol jest mniejszy, ok. 16 px,
+więc wzorzec bierzemy z kafla WMS.
 
 - **Symbol latarni:** czerwone wypełnione kółko (średnica ok. 7 px przy 0,2 m/px) z czterema czarnymi ukośnymi
   kreskami w kształcie „X”; cały symbol ok. 24 px (ok. 5 m).
@@ -118,11 +121,31 @@ _(do uzupełnienia)_
 | Import bez adresów | geokodowanie ma limit ok. 1 zapytania/s, kilka tysięcy słupów to ponad godzina | geokodowanie przy imporcie |
 | Testy tylko w Pythonie | backend i frontend nie mają frameworka testów | dodanie runnera w backendzie |
 | Najpierw DXF / GetFeatureInfo, detekcja obrazu jako plan B | współrzędne z danych wektorowych są dokładne i nie wymagają strojenia | od razu dopasowanie wzorca |
+| `id` z hasha współrzędnych w pierwszej wersji | drugi import będzie dopiero w przyszłości; zamiana na ID z GESUT przed nim (sekcja 13) | od razu `ID_IIP` z `GetFeatureInfo` |
 | CV bez uczenia maszynowego | mapa jest renderowana komputerowo, symbol wygląda zawsze tak samo | model ML |
 
 ## 13. Ograniczenia i znane problemy
 
-_(do uzupełnienia)_
+### Do zrobienia PRZED drugim importem: zamiana `id` z hasha na ID z GESUT
+
+Decyzja z 2026-12-03: w pierwszej wersji `id` latarni to hash współrzędnych. Docelowo ma to być `ID_IIP` z GESUT.
+
+**Problem, jeśli tego nie zrobimy:** hash zmienia się, gdy latarnia wyjdzie na obrazie choćby o piksel (0,2 m) dalej
+albo geodeta poprawi jej położenie. Ponowny import uzna ją wtedy za nową i **doda drugi słup w tym samym miejscu**.
+Stary słup (być może już przypisany do obwodu) zostanie, a duplikaty trzeba będzie usuwać ręcznie.
+Pierwszego importu to nie dotyczy.
+
+**Jak to zrobić:**
+
+1. Dla każdej latarni z `lampy_zory.geojson` **z pierwszego importu** zapytać `GetFeatureInfo` o `ID_IIP`
+   (opis w [RECON.md](RECON.md); jedno zapytanie na latarnię, ok. 1–2 h). Nie brać pozycji z tabeli `points`,
+   bo słup mógł zostać ręcznie przesunięty.
+2. W bazie podmienić `points.source_id` ze starego hasha na `ID_IIP`.
+3. W extractorze zapisywać `ID_IIP` jako `id`. Dopiero potem uruchomić drugi import.
+
+Plik z pierwszego importu musi więc zostać w repo do czasu tej zamiany.
+
+_(reszta do uzupełnienia)_
 
 ## 14. Pomysły na v2
 
@@ -130,5 +153,6 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 1:** rozpoznanie usługi (`RECON.md`): DXF i WFS odpadają, zostaje detekcja na obrazie.
 - **2026-12-03, etap 0:** szkielet dokumentu; cel, źródła danych, odrzucone podejścia, opis próbek i symbolu,
   kontrakt z backendem (lampa = słup).
