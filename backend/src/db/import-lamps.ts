@@ -48,6 +48,12 @@ async function main() {
       source: properties.source,
       sourceId: properties.id,
     }));
+  if (known.size && rows.length > lamps.length / 2) {
+    throw new Error(
+      `Przerwano, nic nie dodano: ${rows.length} z ${lamps.length} latarni wygląda na nowe, choć w bazie są już słupy z importu. ` +
+        'Prawdopodobnie zmieniły się ID latarni i import zdublowałby słupy. Zobacz lamp-extractor/SPEC.md, sekcja 13.',
+    );
+  }
   await db.transaction(async (tx) => {
     for (let i = 0; i < rows.length; i += 500) await tx.insert(points).values(rows.slice(i, i + 500));
   });

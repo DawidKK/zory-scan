@@ -119,7 +119,8 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 - Nowy słup jest istniejący i nieprzypisany: bez obwodu, numeru, opraw, nazwy i adresu.
 - **Ponowny import dodaje tylko nowe słupy** (po `source_id`). Istniejących nie zmienia i nie kasuje.
 - Adresów słupów z importu nie uzupełniamy automatycznie (10 tys. zapytań do Nominatim). Adres pojawia się po edycji słupa.
-- Import działa tylko na lokalnej bazie i przed zapisem robi jej kopię.
+- Import działa tylko na lokalnej bazie i przed zapisem robi jej kopię. Przerywa pracę, gdy ponad połowa latarni wygląda na nowe,
+  choć w bazie są już słupy z importu (zmieniły się ID, import zdublowałby słupy).
 
 ## 5. Model danych
 

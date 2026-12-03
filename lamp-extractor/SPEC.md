@@ -1,13 +1,12 @@
 # lamp-extractor: specyfikacja
 
 Żywy, samowystarczalny opis aplikacji. Ma wystarczyć do zbudowania wersji 2.0 bez czytania kodu i bez znajomości
-historii projektu. Aktualizowany na koniec każdego etapu. Sekcje oznaczone _(do uzupełnienia)_ czekają na wyniki
-kolejnych etapów.
+historii projektu. Codzienne użycie: [README.md](README.md).
 
 ## 1. Cel i problem
 
 Aplikacja Zory Scan to ewidencja oświetlenia ulicznego dla urzędu: mapa szaf zasilających, obwodów, słupów i opraw.
-Słupów w Żorach jest kilka tysięcy i nikt nie chce wpisywać ich ręcznie.
+Słupów w Żorach jest ponad 10 tysięcy i nikt nie chce wpisywać ich ręcznie.
 
 `lamp-extractor` to narzędzie wiersza poleceń (Python), uruchamiane okazjonalnie, które wyciąga lokalizacje
 wszystkich latarni ulicznych w Żorach z publicznej usługi mapowej miasta i zapisuje je do pliku
@@ -57,8 +56,21 @@ Sprawdzone 2026-12-03 (etap 1, szczegóły w [RECON.md](RECON.md)).
 
 ## 4. Przepływ działania
 
-Granica miasta (WFS `granice_gminy`) → siatka kafli z nakładką → pobranie PNG (WMS) → detekcja → przeliczenie
-EPSG:2177 → EPSG:4326 → deduplikacja → GeoJSON → import do backendu.
+```mermaid
+flowchart TD
+  A[Granica miasta: WFS granice_gminy] --> B[Siatka kafli 614 × 614 m, nakładka 10 m]
+  B --> C[Pobranie kafla PNG z WMS, 1 zapytanie/s]
+  C --> D[Detekcja symbolu latarni]
+  D --> E[Piksel → EPSG:2177]
+  E --> F[(harvest_state.json)]
+  F --> G[Scalenie powtórzeń bliższych niż 1 m]
+  G --> H[Odrzucenie latarni spoza granicy]
+  H --> I[lampy_zory.geojson, EPSG:4326]
+  I --> J[Import do tabeli points]
+```
+
+Kroki do `harvest_state.json` wykonuje `harvest`, dalsze `export`, a import backend. Przy błędach serwera zapytanie jest
+ponawiane do 4 razy, a trzy nieudane kafle z rzędu przerywają pobieranie.
 
 ## 5. Komponenty
 
@@ -104,7 +116,7 @@ więc wzorzec bierzemy z kafla WMS.
   kreskami w kształcie „X”; cały symbol ok. 24 px (ok. 5 m).
 - **Inne obiekty na tej warstwie:** czerwona kropka bez kresek z literą „e”, kropka z „Tr”, puste kółko z „proj.”,
   czerwone linie przewodów z etykietami („eN”, „eNA”…). Nie są latarniami; często nachodzą na symbol latarni.
-- Wyróżnik: czarne kreski (reszta warstwy jest czerwona). 
+- Wyróżnik: czarne kreski (reszta warstwy jest czerwona).
 
 **Metoda** (`detect.py`): wzorzec to symbol wycięty z kafla WMS (`latarnia.png`, 18×18 px, tylko dla 0,2 m/px).
 Dla każdego miejsca liczymy, jaka część czarnych kresek i czerwonej kropki wzorca jest widoczna. Latarnia to lokalne maksimum
@@ -125,8 +137,6 @@ Wszystko w `config.py`:
 - `REQUEST_INTERVAL_S` = 1: przerwa między zapytaniami.
 - `MERGE_M` = 1: z wykryć bliższych niż tyle metrów zostaje jedno, najlepiej dopasowane.
 
-_(reszta do uzupełnienia)_
-
 ## 9. Uruchamianie i odświeżanie danych
 
 Python 3.14, zależności wyłącznie przez `uv`.
@@ -146,6 +156,7 @@ Potem `npm run lamps:import` dodaje nowe latarnie do lokalnej bazy jako słupy. 
   (kolumna `points.source_id`) i **dodaje tylko nowe słupy**; istniejących nie zmienia ani nie usuwa.
   Nowy słup: stan „istniejący”, bez obwodu, numeru, opraw i adresu.
 - Import działa tylko na lokalnej bazie plikowej i robi przed zapisem jej kopię.
+- Import przerywa pracę, gdy w bazie są już słupy z importu, a ponad połowa latarni z pliku wygląda na nowe (zmieniły się ID).
 - Nie ma osobnego endpointu ani warstwy lamp: słupy widać przez istniejące `GET /points` i mapę.
 
 Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
@@ -158,10 +169,12 @@ Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
 - **Detekcja na próbce (2026-12-03):** 64 z 64 całych latarni, 0 fałszywych (precision i recall 100%). Trzy latarnie ucięte
   krawędzią obrazu nie są wykrywane; na mieście rozwiązuje to nakładka kafli.
 - **Dokładność pozycji (2026-12-03):** do 0,11 m względem tego samego WMS w 4× większym zbliżeniu (12 latarni) i do 0,45 m
-  względem `probka.tif` wyeksportowanej z QGIS (58 latarni). Zgodności z terenem (ortofotomapa) jeszcze nie sprawdzano.
+  względem `probka.tif` wyeksportowanej z QGIS (58 latarni).
 - Kontrola niezależna od wzorca: wszystkie czarne piksele próbki należą do wykrytych albo uciętych latarni.
-
-_(reszta do uzupełnienia)_
+- **Ortofotomapa (2026-12-03):** 20 losowych latarni, co najmniej 1 km od siebie. Na 15 widać słup w zaznaczonym miejscu, na 5 miejsce
+  zasłaniają drzewa, żywopłot albo cień. Żadna nie stoi w miejscu, które wykluczałoby latarnię.
+  Źródło: WMS `https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution` (widać słup, cień i oprawę).
+- Porównania z OSM i Mapillary nie robiono.
 
 ## 12. Decyzje projektowe
 
@@ -169,7 +182,7 @@ _(reszta do uzupełnienia)_
 |---|---|---|
 | Latarnia = słup w istniejącej tabeli `points` | celem jest uniknięcie ręcznego wpisywania słupów; osobna tabela dublowałaby model | osobna warstwa referencyjna `lamps` |
 | Import dodaje tylko nowe, nie nadpisuje | słupy mogły zostać ręcznie poprawione lub przypisane do obwodu | upsert z nadpisaniem pozycji |
-| Import bez adresów | geokodowanie ma limit ok. 1 zapytania/s, kilka tysięcy słupów to ponad godzina | geokodowanie przy imporcie |
+| Import bez adresów | geokodowanie ma limit ok. 1 zapytania/s, 10 tysięcy słupów to ok. 3 godziny | geokodowanie przy imporcie |
 | Testy tylko w Pythonie | backend i frontend nie mają frameworka testów | dodanie runnera w backendzie |
 | Najpierw DXF / GetFeatureInfo, detekcja obrazu jako plan B | współrzędne z danych wektorowych są dokładne i nie wymagają strojenia | od razu dopasowanie wzorca |
 | `id` z hasha współrzędnych w pierwszej wersji | drugi import będzie dopiero w przyszłości; zamiana na ID z GESUT przed nim (sekcja 13) | od razu `ID_IIP` z `GetFeatureInfo` |
@@ -177,7 +190,8 @@ _(reszta do uzupełnienia)_
 
 ## 13. Ograniczenia i znane problemy
 
-- GESUT nie mówi, czyja jest latarnia. Wśród wykrytych mogą być latarnie prywatne (parkingi, osiedla, zakłady).
+- GESUT nie mówi, czyja jest latarnia. Wśród wykrytych są latarnie, które raczej nie należą do miasta:
+  w kontroli na ortofotomapie 4 z 20 (plac dla TIR-ów, stacja elektroenergetyczna, kolej, zakład).
 - Część latarni ma obok podpis „proj.” (urządzenie projektowane w tym samym miejscu). Traktujemy je jako istniejące, bo mają pełną
   kropkę, ale nie potwierdziliśmy tego w `GetFeatureInfo`.
 
@@ -190,6 +204,9 @@ albo geodeta poprawi jej położenie. Ponowny import uzna ją wtedy za nową i *
 Stary słup (być może już przypisany do obwodu) zostanie, a duplikaty trzeba będzie usuwać ręcznie.
 Pierwszego importu to nie dotyczy.
 
+**Najgorszy przypadek:** siatka kafli zaczyna się od skrajnego punktu granicy miasta. Jeśli miasto poprawi granicę, przesuną się
+wszystkie piksele, więc **wszystkie** latarnie dostaną nowe `id` i import zdubluje cały zbiór (ponad 10 tys. słupów).
+
 **Jak to zrobić:**
 
 1. Dla każdej latarni z `lampy_zory.geojson` **z pierwszego importu** zapytać `GetFeatureInfo` o `ID_IIP`
@@ -200,14 +217,18 @@ Pierwszego importu to nie dotyczy.
 
 Plik z pierwszego importu musi więc zostać w repo do czasu tej zamiany.
 
-_(reszta do uzupełnienia)_
-
 ## 14. Pomysły na v2
 
-_(do uzupełnienia)_
+- `ID_IIP` z GESUT jako `id` (sekcja 13) i przy okazji potwierdzenie, które latarnie z podpisem „proj.” już stoją.
+- Porównanie z OSM lub Mapillary.
+- Oddzielenie latarni miejskich od prywatnych (np. po działkach należących do gminy).
+- Raport zmian między pobraniami: nowe, usunięte i przesunięte latarnie.
+- Dane wektorowe, gdyby miasto udostępniło je w WFS. Detekcja obrazu byłaby wtedy zbędna.
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 9:** kontrola 20 latarni na ortofotomapie; import przerywa, gdy zmieniły się ID.
+- **2026-12-03, etap 8:** README i test procedury od zera na pobranych danych (bez ponownego pobierania z serwera).
 - **2026-12-03, etap 6:** import do tabeli słupów (`lamps:import`), 10 539 słupów w lokalnej bazie.
 - **2026-12-03, etap 5:** eksport do `lampy_zory.geojson` (`export`), 10 539 latarni.
 - **2026-12-03, etap 4:** pobieranie całego miasta (`harvest`), detektor poprawiony dla gęstych rzędów latarni.
