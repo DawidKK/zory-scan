@@ -13,8 +13,9 @@
 | 0 – przegląd repo | **zrobiony 2026-12-03**, wynik w `lamp-extractor/ARCHITECTURE-AUDIT.md` i szkielet `lamp-extractor/SPEC.md` |
 | 1 – rozpoznanie usługi WMS | **zrobiony 2026-12-03**, wynik w `lamp-extractor/RECON.md`. DXF i WFS odpadają, rekomendacja: detekcja na obrazie. `id` na razie z hasha współrzędnych (decyzja 13) |
 | 2 – detektor | **zrobiony 2026-12-03**: na próbce 64 z 64 latarni, 0 fałszywych. Czeka na moją kontrolę wzrokową |
-| 3 – współrzędne | następny, nie zaczęty. Potrzebne współrzędne kilku latarni z QGIS |
-| 4–9 | nie zaczęte |
+| 3 – współrzędne | **zrobiony 2026-12-03**: błąd do 0,11 m względem WMS w zbliżeniu i do 0,45 m względem `probka.tif` z QGIS |
+| 4 – całe miasto | następny, nie zaczęty. Pełne pobieranie wymaga mojej zgody |
+| 5–9 | nie zaczęte |
 
 - **Branch:** `extractor` (utworzony przeze mnie). Nie pracujemy na `main`: migracje wykonują się na produkcji
   przy starcie backendu, więc zmiana schematu wejdzie tam dopiero po merge.
@@ -27,7 +28,6 @@
   2. blokada importu, gdy baza nie jest lokalnym plikiem,
   3. skrypty `lamps:extract` / `lamps:import` w głównym `package.json` i wpisy w `.gitignore`,
   4. commitowanie `lampy_zory.geojson`.
-- **Będę musiał dostarczyć w etapie 3:** współrzędne kilku latarni odczytane w QGIS (kontrola dokładności 0,5 m).
 
 ## 1. Cel
 

@@ -92,7 +92,9 @@ więc wzorzec bierzemy z kafla WMS.
 **Metoda:** z kafla PNG robimy maskę czarnych pikseli i dopasowujemy do niej wzorzec kresek 18×18 px
 (`src/lamp_extractor/latarnia.png`) przez `cv2.matchTemplate` (`TM_CCOEFF_NORMED`). Symbole w WMS są identyczne co do piksela.
 Latarnia to lokalne maksimum o zgodności co najmniej 0,55. Na próbce latarnie mają od 0,87, a fałszywe szczyty do 0,46.
-Pozycja to środek wzorca. Wzorzec pasuje tylko do 0,2 m/px. _(dokładność: etap 3)_
+Pozycja to środek wzorca. Wzorzec pasuje tylko do 0,2 m/px.
+
+**Współrzędne:** środek piksela → EPSG:2177 (z zakresu kafla) → EPSG:4326 przez `pyproj` (`geo.py`).
 
 ## 8. Konfiguracja
 
@@ -119,6 +121,8 @@ Szczegóły i uzasadnienie: [ARCHITECTURE-AUDIT.md](ARCHITECTURE-AUDIT.md).
 
 - **Detekcja na próbce (2026-12-03):** 64 z 64 całych latarni, 0 fałszywych (precision i recall 100%). Trzy latarnie ucięte
   krawędzią obrazu nie są wykrywane; na mieście rozwiązuje to nakładka kafli.
+- **Dokładność pozycji (2026-12-03):** do 0,11 m względem tego samego WMS w 4× większym zbliżeniu (12 latarni) i do 0,45 m
+  względem `probka.tif` wyeksportowanej z QGIS (58 latarni). Zgodności z terenem (ortofotomapa) jeszcze nie sprawdzano.
 - Kontrola niezależna od wzorca: wszystkie czarne piksele próbki należą do wykrytych albo uciętych latarni.
 
 _(reszta do uzupełnienia)_
@@ -164,6 +168,7 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 3:** przeliczanie pikseli na współrzędne (`geo.py`), błąd poniżej 0,5 m.
 - **2026-12-03, etap 2:** detektor latarni (`detect`), na próbce 64 z 64.
 - **2026-12-03, etap 1:** rozpoznanie usługi (`RECON.md`): DXF i WFS odpadają, zostaje detekcja na obrazie.
 - **2026-12-03, etap 0:** szkielet dokumentu; cel, źródła danych, odrzucone podejścia, opis próbek i symbolu,
