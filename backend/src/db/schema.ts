@@ -93,6 +93,10 @@ export const points = sqliteTable(
     poleTypeOther: text('pole_type_other').notNull().default(''),
     /** Wysokość słupa w metrach. null = nie określono. */
     height: real('height'),
+    /** Wysięgnik: długość i wysokość w metrach, typ wpisany ręcznie. null = nie określono. */
+    armLength: real('arm_length'),
+    armHeight: real('arm_height'),
+    armType: text('arm_type'),
     /** Długość odcinka kabla od słupa poprzedzającego (lub szafy), w metrach. */
     cableLength: real('cable_length'),
     /** Typ kabla zasilającego, np. "YAKXS 4x35". */

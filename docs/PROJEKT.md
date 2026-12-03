@@ -103,6 +103,7 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 - **Słup:** typ `aluminum` (aluminiowy) / `steel` (stalowy) / `concrete` (betonowy) / `other` (inny) i wysokość w metrach
   (0–100, wpisywana ręcznie). Oba pola są opcjonalne. Opis (`pole_type_other`) jest opcjonalny i zapisywany tylko przy
   „inny”; przy pozostałych typach API go czyści.
+- **Wysięgnik:** jeden na słup; długość i wysokość w metrach (0–100) oraz typ jako wolny tekst. Wszystkie pola opcjonalne.
 - **Oprawa:** typ `led` / `sodium` (sodowa) / `other` (inne). Opis tekstowy (`model`) jest opcjonalny i zapisywany tylko
   przy „inne”. Przy LED i sodowej API go czyści.
 
@@ -122,7 +123,8 @@ circuits         id, cabinet_id, number (int, unikalny w szafie), description, f
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
                  status (existing|planned), cable_length?, cable_type?,
-                 pole_type? (aluminum|steel|concrete|other), pole_type_other (opis tylko dla other), height? (m)
+                 pole_type? (aluminum|steel|concrete|other), pole_type_other (opis tylko dla other), height? (m),
+                 arm_length? (m), arm_height? (m), arm_type? (wysięgnik)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
                  model (opis tylko dla other), position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
@@ -154,7 +156,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
 - **Panel słupa:** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
-  skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Słup, Lokalizacja, Szczegóły. Domyślnie
+  skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Domyślnie
   rozwinięte są Oprawy; przeglądarka pamięta, co użytkownik rozwija (nowy słup: Zasilanie + Oprawy). Pasek „Zapisz”
   jest przyklejony na dole i pokazuje „niezapisane”, gdy coś zmieniono.
 - **Panel szafy:** ten sam układ. Karta: adres, kafelki Obwody (z ostrzeżeniem o przeciążeniu), Słupy (i oprawy),
@@ -218,6 +220,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-03:** słup: sekcja „Wysięgnik” (długość, wysokość, typ).
 - **2026-12-03:** słup: typ (aluminiowy / stalowy / betonowy / inny) i wysokość.
 
 - **2026-12-01:** typ kabla obwodu; słupy bez własnego typu go dziedziczą.

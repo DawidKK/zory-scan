@@ -43,6 +43,10 @@ export interface Point {
   poleTypeOther: string;
   /** Wysokość słupa w metrach. */
   height: number | null;
+  /** Wysięgnik: długość i wysokość w metrach. */
+  armLength: number | null;
+  armHeight: number | null;
+  armType: string | null;
   cableLength: number | null;
   cableType: string | null;
   fixtures: Fixture[];
@@ -67,6 +71,10 @@ export interface PointInput {
   poleTypeOther: string;
   /** Wysokość słupa w metrach. */
   height: number | null;
+  /** Wysięgnik: długość i wysokość w metrach. */
+  armLength: number | null;
+  armHeight: number | null;
+  armType: string | null;
   cableLength: number | null;
   cableType: string | null;
   fixtures: FixtureInput[];

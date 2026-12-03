@@ -89,6 +89,9 @@ export class PointsService implements OnApplicationBootstrap {
         // opis ma sens tylko dla „inny”
         poleTypeOther: dto.poleType === 'other' ? (dto.poleTypeOther?.trim() ?? '') : '',
         height: dto.height ?? null,
+        armLength: dto.armLength ?? null,
+        armHeight: dto.armHeight ?? null,
+        armType: emptyToNull(dto.armType) ?? null,
         cableLength: dto.cableLength ?? null,
         cableType: emptyToNull(dto.cableType) ?? null,
       })
@@ -130,6 +133,7 @@ export class PointsService implements OnApplicationBootstrap {
         ...(fields.name !== undefined ? { name: fields.name.trim() } : {}),
         ...(fields.inventoryId !== undefined ? { inventoryId: emptyToNull(fields.inventoryId) } : {}),
         ...(fields.cableType !== undefined ? { cableType: emptyToNull(fields.cableType) } : {}),
+        ...(fields.armType !== undefined ? { armType: emptyToNull(fields.armType) } : {}),
         poleTypeOther: poleType === 'other' ? (fields.poleTypeOther ?? current.poleTypeOther).trim() : '',
         ...network,
         address,

@@ -110,6 +110,23 @@ class PointFieldsDto {
   @IsOptional()
   @IsNumber()
   @Min(0)
+  @Max(100)
+  armLength?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  armHeight?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  armType?: string | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
   @Max(100000)
   cableLength?: number | null;
 

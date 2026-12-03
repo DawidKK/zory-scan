@@ -106,6 +106,9 @@ export function PointPanel({
   const [poleType, setPoleType] = useState<PoleType | null>(point?.poleType ?? null);
   const [poleTypeOther, setPoleTypeOther] = useState(point?.poleTypeOther ?? '');
   const [height, setHeight] = useState(point?.height != null ? String(point.height) : '');
+  const [armLength, setArmLength] = useState(point?.armLength != null ? String(point.armLength) : '');
+  const [armHeight, setArmHeight] = useState(point?.armHeight != null ? String(point.armHeight) : '');
+  const [armType, setArmType] = useState(point?.armType ?? '');
   const [cableLength, setCableLength] = useState(point?.cableLength != null ? String(point.cableLength) : '');
   const [cableType, setCableType] = useState(point?.cableType ?? '');
   const [fixtures, setFixtures] = useState<FixtureRow[]>(() =>
@@ -237,6 +240,9 @@ export function PointPanel({
       poleType,
       poleTypeOther,
       height: height === '' ? null : Number(height),
+      armLength: armLength === '' ? null : Number(armLength),
+      armHeight: armHeight === '' ? null : Number(armHeight),
+      armType: armType.trim() || null,
       cableLength: length != null && Number.isFinite(length) ? length : null,
       cableType: cableType.trim() || null,
       fixtures: fixtures.map(({ key: _key, ...f }) => ({ ...f, suffix: f.suffix?.trim() || null })),
@@ -299,6 +305,10 @@ export function PointPanel({
         .filter(Boolean)
         .join(' · ')
     : 'Nieprzypisany do obwodu';
+  const armSummary =
+    [armLength && `dł. ${armLength.replace('.', ',')} m`, armHeight && `wys. ${armHeight.replace('.', ',')} m`, armType.trim()]
+      .filter(Boolean)
+      .join(' · ') || 'Długość, wysokość, typ';
   const poleSummary = [inventoryId.trim(), name.trim()].filter(Boolean).join(' · ') || 'Nr inwentarzowy, opis';
   const locationSummary = [
     point?.address && !moved ? streetLine(point.address) : null,
@@ -624,6 +634,48 @@ export function PointPanel({
               <Plus size={14} strokeWidth={1.75} />
               Dodaj oprawę
             </button>
+          </Section>
+
+          {/* ---------- Wysięgnik ---------- */}
+          <Section id="arm" title="Wysięgnik" summary={armSummary} {...sections}>
+            <div className="field-row">
+              <label className="field">
+                <span className="label">Długość (m)</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  min={0}
+                  max={100}
+                  value={armLength}
+                  onChange={(e) => setArmLength(e.target.value)}
+                  placeholder="np. 1,5"
+                />
+              </label>
+              <label className="field">
+                <span className="label">Wysokość (m)</span>
+                <input
+                  className="input tabular"
+                  type="number"
+                  step="any"
+                  min={0}
+                  max={100}
+                  value={armHeight}
+                  onChange={(e) => setArmHeight(e.target.value)}
+                  placeholder="np. 1"
+                />
+              </label>
+            </div>
+            <label className="field">
+              <span className="label">Typ</span>
+              <input
+                className="input"
+                value={armType}
+                onChange={(e) => setArmType(e.target.value)}
+                placeholder="np. jednoramienny"
+                maxLength={100}
+              />
+            </label>
           </Section>
 
           {/* ---------- Słup ---------- */}

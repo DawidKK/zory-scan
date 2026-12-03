@@ -64,6 +64,13 @@
       "when": 1796290252736,
       "tag": "0008_familiar_hellcat",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1796290487520,
+      "tag": "0009_lame_owl",
+      "breakpoints": true
     }
   ]
 }
