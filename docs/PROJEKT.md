@@ -158,6 +158,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - **Grupowanie słupów:** gdy widocznych słupów jest ponad 500, poniżej przybliżenia 17 łączą się w kółka z liczbą
   (klik przybliża), a z bliska są pinezkami. Zaznaczony słup, rysowany obwód i podświetlone słupy zawsze są pinezkami.
   Podświetlenie powyżej 500 słupów (np. szerokie wyszukiwanie) też się grupuje.
+- **Odświeżanie listy słupów:** co 5 minut i od razu po własnym zapisie. Liczba skanów przy słupach i zmiany innych osób
+  pojawiają się z opóźnieniem do 5 minut; „Ostatnie skany” odświeżają się co 10 s.
 - **Wyszukiwarka na mapie** (górna belka): wyniki (szafy i słupy) zostają w kolorze, reszta się wyszarza, tak jak przy
   zaznaczeniu. Zaznaczenie obiektu ma pierwszeństwo przed wyszukiwaniem. Esc czyści pole.
 - **Edycja wielu słupów:** przycisk „Zaznacz wiele” na górnej belce (albo Ctrl/Cmd+klik na słupie) włącza tryb
@@ -220,6 +222,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 9. Backlog / pomysły
 
+- Lepsze odświeżanie słupów niż pobieranie całej listy (5,4 MB) co 5 minut, np. tylko zmiany od ostatniego pobrania.
 - **Przed drugim importem latarni z GESUT:** zamienić ich `id` z hasha współrzędnych na ID z GESUT, inaczej import może
   zdublować słupy. Kroki: [lamp-extractor/SPEC.md](../lamp-extractor/SPEC.md), sekcja 13.
 - Przenumerowanie odcinka lub obwodu z podglądem zmian.
@@ -236,6 +239,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-03:** lista słupów odświeża się co 5 minut zamiast co 15 s.
 - **2026-12-03:** mapa grupuje słupy w kółka z liczbą (płynna przy 10 tys. słupów).
 - **2026-12-03:** import latarni z GESUT jako słupów (10 539 w Żorach), kolumny `source` i `source_id`.
 - **2026-12-03:** słup: sekcja „Wysięgnik” (długość, wysokość, typ).

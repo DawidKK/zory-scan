@@ -17,8 +17,9 @@
 | 4 – całe miasto | **zrobiony 2026-12-03**: 222 kafle, ok. 10 540 latarni (więcej niż zakładane kilka tysięcy, ważne dla etapu 7) |
 | 5 – eksport GeoJSON | **zrobiony 2026-12-03**: 10 539 latarni w `lamp-extractor/data/lampy_zory.geojson` |
 | 6 – import do słupów | **zrobiony 2026-12-03**: 10 539 słupów w lokalnej bazie; dane pokazowe w `backend/local-przed-czyszczeniem-2026-12-03.bak.db` |
-| 7 – mapa | **w toku**: grupowanie słupów zrobione 2026-12-03 (bez zacięć przy 10 539 słupach). Zostało rzadsze odświeżanie listy słupów (5,4 MB co 15 s) |
-| 8–9 | nie zaczęte |
+| 7 – mapa | **zrobiony 2026-12-03**: grupowanie słupów, lista odświeżana co 5 min zamiast co 15 s |
+| 8 – odświeżanie danych end-to-end | następny, nie zaczęty |
+| 9 | nie zaczęty (opcjonalny) |
 
 - **Branch:** `extractor` (utworzony przeze mnie). Nie pracujemy na `main`: migracje wykonują się na produkcji
   przy starcie backendu, więc zmiana schematu wejdzie tam dopiero po merge.

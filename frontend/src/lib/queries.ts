@@ -3,8 +3,15 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from './api';
 import { buildIndex } from './network';
 
+// Lista słupów waży ponad 5 MB. Bez staleTime pobierałaby się też przy każdym otwarciu panelu i powrocie do okna.
+const POINTS_REFRESH_MS = 5 * 60_000;
 export const usePoints = () =>
-  useQuery({ queryKey: ['points'], queryFn: api.points, refetchInterval: 15_000 });
+  useQuery({
+    queryKey: ['points'],
+    queryFn: api.points,
+    refetchInterval: POINTS_REFRESH_MS,
+    staleTime: POINTS_REFRESH_MS,
+  });
 
 export const useScans = () =>
   useQuery({ queryKey: ['scans'], queryFn: () => api.scans(100), refetchInterval: 10_000 });
