@@ -113,6 +113,14 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 - Skan zapisuje: słup, czas, user-agent i (opcjonalnie) lokalizację telefonu.
 - Po skanie skaner pokazuje: oznaczenie słupa, szafę, obwód (z zabezpieczeniem), numer, nr inwentarzowy, oprawy (faza, moc, typ), adres i treść.
 
+### 4.7 Import latarni z GESUT
+
+- Latarnie z ewidencji geodezyjnej miasta importujemy **jako słupy** (`npm run lamps:import`, plik z `lamp-extractor`).
+- Nowy słup jest istniejący i nieprzypisany: bez obwodu, numeru, opraw, nazwy i adresu.
+- **Ponowny import dodaje tylko nowe słupy** (po `source_id`). Istniejących nie zmienia i nie kasuje.
+- Adresów słupów z importu nie uzupełniamy automatycznie (10 tys. zapytań do Nominatim). Adres pojawia się po edycji słupa.
+- Import działa tylko na lokalnej bazie i przed zapisem robi jej kopię.
+
 ## 5. Model danych
 
 ```
@@ -124,7 +132,8 @@ points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, co
                  circuit_id?, parent_id? (słup poprzedzający), number? ("8/2/1"), inventory_id?,
                  status (existing|planned), cable_length?, cable_type?,
                  pole_type? (aluminum|steel|concrete|other), pole_type_other (opis tylko dla other), height? (m),
-                 arm_length? (m), arm_height? (m), arm_type? (wysięgnik)
+                 arm_length? (m), arm_height? (m), arm_type? (wysięgnik),
+                 source? (np. gesut_wms), source_id? (unikalny; null = słup dodany ręcznie)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
                  model (opis tylko dla other), position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
@@ -198,6 +207,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-11-24 | Szafy na niebiesko, oprawy na czerwono (wymaganie klienta); inny kształt znacznika SOU | czytelność, nie tylko kolor (daltonizm) |
 | 2026-11-30 | Słupy w kolorze obwodu zamiast czerwieni; czerwień tylko dla słupów bez obwodu | od razu widać, do którego obwodu należy słup; nieprzypisane słupy wyróżniają się |
 | 2026-11-24 | Kable jako proste odcinki | wystarczające dla MVP; rzeczywisty przebieg kabla to osobna funkcja |
+| 2026-12-03 | Latarnie z GESUT jako słupy w `points`, bez osobnej tabeli | celem jest uniknięcie ręcznego wpisywania słupów; osobna tabela dublowałaby model |
 | 2026-12-01 | Typ kabla na obwodzie jako domyślny, słup może go nadpisać | typowo cały obwód jednym kablem (jedno pole), a odgałęzienia innym kablem nadal da się opisać |
 | 2026-12-01 | Zabezpieczenie jako pole obwodu (`circuits.fuse_a`), edytowalne też z formularza słupa | wkładka fizycznie zabezpiecza cały obwód; pole przy słupie pozwalałoby na sprzeczne wartości w jednym obwodzie |
 | 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
@@ -222,6 +232,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-03:** import latarni z GESUT jako słupów (10 539 w Żorach), kolumny `source` i `source_id`.
 - **2026-12-03:** słup: sekcja „Wysięgnik” (długość, wysokość, typ).
 - **2026-12-03:** słup: typ (aluminiowy / stalowy / betonowy / inny) i wysokość.
 

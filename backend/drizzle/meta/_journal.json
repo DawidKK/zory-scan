@@ -71,6 +71,13 @@
       "when": 1796290487520,
       "tag": "0009_lame_owl",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1796306571908,
+      "tag": "0010_abnormal_eternity",
+      "breakpoints": true
     }
   ]
 }

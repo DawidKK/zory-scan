@@ -16,8 +16,9 @@
 | 3 – współrzędne | **zrobiony 2026-12-03**: błąd do 0,11 m względem WMS w zbliżeniu i do 0,45 m względem `probka.tif` z QGIS |
 | 4 – całe miasto | **zrobiony 2026-12-03**: 222 kafle, ok. 10 540 latarni (więcej niż zakładane kilka tysięcy, ważne dla etapu 7) |
 | 5 – eksport GeoJSON | **zrobiony 2026-12-03**: 10 539 latarni w `lamp-extractor/data/lampy_zory.geojson` |
-| 6 – import do słupów | następny, nie zaczęty. Zmienia schemat i czyści lokalną bazę pokazową |
-| 7–9 | nie zaczęte |
+| 6 – import do słupów | **zrobiony 2026-12-03**: 10 539 słupów w lokalnej bazie; dane pokazowe w `backend/local-przed-czyszczeniem-2026-12-03.bak.db` |
+| 7 – mapa | następny, nie zaczęty. Najpierw pomiar wydajności |
+| 8–9 | nie zaczęte |
 
 - **Branch:** `extractor` (utworzony przeze mnie). Nie pracujemy na `main`: migracje wykonują się na produkcji
   przy starcie backendu, więc zmiana schematu wejdzie tam dopiero po merge.

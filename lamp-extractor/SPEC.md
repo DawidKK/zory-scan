@@ -137,7 +137,7 @@ Python 3.14, zależności wyłącznie przez `uv`.
 - Gdy poprzednie pobieranie było kompletne, komenda zaczyna od nowa (odświeżenie danych).
 - Niepełnego pobierania nie da się wyeksportować.
 
-_(import: etap 6)_
+Potem `npm run lamps:import` dodaje nowe latarnie do lokalnej bazy jako słupy. ⚠️ Przed **drugim** importem: sekcja 13.
 
 ## 10. Integracja z resztą repo
 
@@ -208,6 +208,7 @@ _(do uzupełnienia)_
 
 ## 15. Historia zmian
 
+- **2026-12-03, etap 6:** import do tabeli słupów (`lamps:import`), 10 539 słupów w lokalnej bazie.
 - **2026-12-03, etap 5:** eksport do `lampy_zory.geojson` (`export`), 10 539 latarni.
 - **2026-12-03, etap 4:** pobieranie całego miasta (`harvest`), detektor poprawiony dla gęstych rzędów latarni.
 - **2026-12-03, etap 3:** przeliczanie pikseli na współrzędne (`geo.py`), błąd poniżej 0,5 m.

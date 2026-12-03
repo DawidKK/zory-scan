@@ -6,6 +6,7 @@
     "dev:api": "npm --prefix backend run dev",
     "dev:web": "npm --prefix frontend run dev",
     "build": "npm --prefix backend run build && npm --prefix frontend run build",
-    "lamps:extract": "uv run --project lamp-extractor lamp-extractor harvest && uv run --project lamp-extractor lamp-extractor export"
+    "lamps:extract": "uv run --project lamp-extractor lamp-extractor harvest && uv run --project lamp-extractor lamp-extractor export",
+    "lamps:import": "npm --prefix backend run db:import-lamps"
   }
 }

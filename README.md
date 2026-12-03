@@ -67,6 +67,15 @@ npm run db:seed -- --reset   # czyści sieć i seeduje od nowa (nazwane punkty i
 
 Seed tworzy 3 szafy (SOU-84 ul. Wodzisławska, SOU-12 Rynek, SOU-04 al. Zjednoczonej Europy), 13 obwodów, ok. 200 słupów i 240 opraw rozmieszczonych wzdłuż prawdziwych ulic (geometria z OpenStreetMap w `src/db/seed-streets.json`). Sama sieć jest **fikcyjna**, to dane pokazowe. Dotychczasowe nazwane punkty są podpinane do najbliższego słupa jako odgałęzienie.
 
+### Latarnie z GESUT
+
+```bash
+npm run lamps:extract   # pobiera latarnie z geoportalu miasta (ok. 10 min, wymaga uv)
+npm run lamps:import    # dodaje nowe jako słupy, tylko lokalna baza (robi jej kopię)
+```
+
+Szczegóły: [lamp-extractor/SPEC.md](lamp-extractor/SPEC.md).
+
 ## Deploy
 
 ### 1. Baza: Turso

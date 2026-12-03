@@ -268,9 +268,12 @@ export class PointsService implements OnApplicationBootstrap {
     ]);
   }
 
-  /** Uzupełnia adresy słupów, które ich nie mają (np. dodanych przed tą funkcją). Leci w tle. */
+  /**
+   * Uzupełnia adresy słupów, które ich nie mają (np. dodanych przed tą funkcją). Leci w tle.
+   * Słupy z importu pomijamy: jest ich ponad 10 tys., a Nominatim pozwala na 1 zapytanie/s.
+   */
   async backfillAddresses() {
-    const missing = await this.db.select().from(points).where(isNull(points.address));
+    const missing = await this.db.select().from(points).where(and(isNull(points.address), isNull(points.source)));
     if (missing.length === 0) return;
     this.logger.log(`Uzupełniam adresy dla ${missing.length} słupów…`);
     for (const p of missing) {

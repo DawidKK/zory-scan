@@ -101,10 +101,18 @@ export const points = sqliteTable(
     cableLength: real('cable_length'),
     /** Typ kabla zasilającego, np. "YAKXS 4x35". */
     cableType: text('cable_type'),
+    /** Źródło importu (np. "gesut_wms"). null = słup dodany ręcznie. */
+    source: text('source'),
+    /** Identyfikator latarni w źródle; po nim import rozpoznaje słupy już dodane. */
+    sourceId: text('source_id'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('points_circuit_idx').on(t.circuitId), index('points_parent_idx').on(t.parentId)],
+  (t) => [
+    index('points_circuit_idx').on(t.circuitId),
+    index('points_parent_idx').on(t.parentId),
+    uniqueIndex('points_source_id_uq').on(t.sourceId),
+  ],
 );
 
 export const PHASES = ['L1', 'L2', 'L3'] as const;
