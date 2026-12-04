@@ -117,9 +117,13 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 
 - Latarnie z ewidencji geodezyjnej miasta importujemy **jako słupy** (`npm run lamps:import`, plik z `lamp-extractor`).
 - Nowy słup jest istniejący i nieprzypisany: bez obwodu, numeru, opraw, nazwy i adresu.
-- **Ponowny import dodaje tylko nowe słupy** (po `source_id`). Istniejących nie zmienia i nie kasuje.
+- **Ponowny import dodaje tylko nowe słupy** (po `source_id`). Niczego nie kasuje.
+- Słup dodany ręcznie do 20 m od nowej latarni import **łączy z nią** (1:1, od najbliższych): słup przesuwa się na miejsce latarni,
+  a obwód, numer, oprawy i ID (kod QR) zostają. Słupów projektowanych nie łączy.
 - Adresów słupów z importu nie uzupełniamy automatycznie (10 tys. zapytań do Nominatim). Adres pojawia się po edycji słupa.
-- Import działa tylko na lokalnej bazie i przed zapisem robi jej kopię. Przerywa pracę, gdy ponad połowa latarni wygląda na nowe,
+- Import na lokalnej bazie robi przed zapisem jej kopię. Baza zdalna wymaga flagi `--prod` i kopii zrobionej wcześniej w Turso.
+- Usunięte słupy przywracamy z kopii bazy (`npm run db:restore-points`), nie ponownym importem: zachowują ID (kody QR), oprawy i skany.
+- Import przerywa pracę, gdy ponad połowa latarni wygląda na nowe,
   choć w bazie są już słupy z importu (zmieniły się ID, import zdublowałby słupy).
 
 ## 5. Model danych
@@ -240,6 +244,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-04:** import latarni na produkcję (`--prod`) i przywracanie usuniętych słupów z kopii bazy.
 - **2026-12-03:** lista słupów odświeża się co 5 minut zamiast co 15 s.
 - **2026-12-03:** mapa grupuje słupy w kółka z liczbą (płynna przy 10 tys. słupów).
 - **2026-12-03:** import latarni z GESUT jako słupów (10 539 w Żorach), kolumny `source` i `source_id`.

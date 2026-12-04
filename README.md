@@ -71,7 +71,28 @@ Seed tworzy 3 szafy (SOU-84 ul. Wodzisławska, SOU-12 Rynek, SOU-04 al. Zjednocz
 
 ```bash
 npm run lamps:extract   # pobiera latarnie z geoportalu miasta (ok. 10 min, wymaga uv)
-npm run lamps:import    # dodaje nowe jako słupy, tylko lokalna baza (robi jej kopię)
+npm run lamps:import    # dodaje nowe jako słupy w lokalnej bazie (robi jej kopię)
+```
+
+Na produkcji (szafy i istniejące słupy zostają bez zmian), najpierw kopia, potem import:
+
+```bash
+turso db create zory-scan-przed-importem --from-db zory-scan
+cd backend
+DATABASE_URL=libsql://… DATABASE_AUTH_TOKEN=… npm run db:import-lamps -- --prod
+turso db create zory-scan-backup-RRRR-MM-DD --from-db zory-scan   # kopia ze słupami, nie kasuj
+```
+
+### Przywracanie usuniętych słupów
+
+Dodaje z kopii tylko brakujące słupy (z oprawami i skanami), nowszych zmian nie rusza. Bez `--apply` tylko pokazuje ich liczbę.
+
+```bash
+cd backend
+export DATABASE_URL=libsql://… DATABASE_AUTH_TOKEN=…                 # produkcja
+export BACKUP_DATABASE_URL=libsql://… BACKUP_DATABASE_AUTH_TOKEN=…   # kopia
+npm run db:restore-points
+npm run db:restore-points -- --apply
 ```
 
 Szczegóły: [lamp-extractor/SPEC.md](lamp-extractor/SPEC.md).
