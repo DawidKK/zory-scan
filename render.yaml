@@ -3,7 +3,7 @@ services:
   - type: web
     name: zory-scan-api
     runtime: node
-    plan: free
+    plan: 0.5c-512mb
     region: frankfurt
     rootDir: backend
     buildCommand: npm ci --include=dev && npm run build
