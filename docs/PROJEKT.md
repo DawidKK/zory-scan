@@ -206,6 +206,19 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
   ulic Żor (geometria OSM w `backend/src/db/seed-streets.json`). **Sieć jest fikcyjna.** Nazwane punkty i punkty ze skanami
   są zachowywane i podpinane do najbliższego słupa.
 
+### Bazy w Turso (stan na 2026-12-04)
+
+| Baza | Co zawiera | Do czego |
+|---|---|---|
+| `zory-scan` | 128 szaf, 135 obwodów, 10 539 słupów z importu GESUT (jeszcze bez obwodów, numerów i opraw) | **produkcja** |
+| `zory-scan-backup-2026-12-04` | kopia produkcji z tym samym stanem | **backup, nie kasować**; z niej przywracamy usunięte słupy |
+| `zory-scan-przed-wdrozeniem` | produkcja sprzed importu: te same szafy i obwody, 297 słupów pokazowych i testowych | powrót do stanu sprzed wdrożenia; do usunięcia, gdy produkcja się sprawdzi. Nie przywracać z niej pojedynczych słupów |
+
+- Kopia (branch) jest niezależna od produkcji i nie obejmuje późniejszych zmian. Nową robimy po większej porcji pracy:
+  Turso → `zory-scan` → `⋮` → **Create Branch → From Now**, nazwa `zory-scan-backup-RRRR-MM-DD`, i dopisujemy ją do tabeli.
+- Usunięcie zauważone w ciągu 24 h: **Create Branch → From Point-in-Time** (limit darmowego planu).
+- Przywracanie słupów z kopii: [README](../README.md#przywracanie-usuniętych-słupów).
+
 ## 8. Decyzje
 
 | Data | Decyzja | Powód |
@@ -244,6 +257,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-04:** z produkcji usunięte słupy pokazowe i testowe (297); zostały słupy z importu, szafy i obwody.
 - **2026-12-04:** import latarni na produkcję (`--prod`) i przywracanie usuniętych słupów z kopii bazy.
 - **2026-12-03:** lista słupów odświeża się co 5 minut zamiast co 15 s.
 - **2026-12-03:** mapa grupuje słupy w kółka z liczbą (płynna przy 10 tys. słupów).

@@ -13,7 +13,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "db:import-lamps": "tsx src/db/import-lamps.ts",
     "db:restore-points": "tsx src/db/restore-points.ts",
-    "test": "tsx --test src/db/*.test.ts"
+    "test": "tsx --test src/**/*.test.ts"
   },
   "engines": {
     "node": ">=20"

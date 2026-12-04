@@ -7,13 +7,27 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
-import { and, asc, count, desc, eq, inArray, isNull, max, ne } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, inArray, isNull, max, ne, sql } from 'drizzle-orm';
+import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { DB, Database } from '../db/db.module';
 import { circuits, fixtures, points, scans, type Fixture } from '../db/schema';
 import { GeocodeService } from './geocode.service';
 import { BulkUpdatePointsDto, CreatePointDto, FixtureInputDto, UpdatePointDto } from './points.dto';
 
 const emptyToNull = (s: string | null | undefined) => (s == null ? s : s.trim() || null);
+
+/**
+ * Cała tabela jednym tekstem JSON: przy 10 tys. słupów odbieranie z Turso każdej komórki osobno
+ * zużywa ok. 3 razy więcej procesora.
+ */
+async function readAll<T extends SQLiteTable>(db: Database, table: T): Promise<T['$inferSelect'][]> {
+  const cols = Object.entries(getTableColumns(table));
+  const cells = sql.join(cols.map(([, c]) => sql`${c}`), sql`, `);
+  const [{ json }] = await db.select({ json: sql<string>`json_group_array(json_array(${cells}))` }).from(table);
+  return (JSON.parse(json) as unknown[][]).map((row) =>
+    Object.fromEntries(cols.map(([key, c], i) => [key, row[i] === null ? null : c.mapFromDriverValue(row[i])])),
+  ) as T['$inferSelect'][];
+}
 
 @Injectable()
 export class PointsService implements OnApplicationBootstrap {
@@ -25,24 +39,17 @@ export class PointsService implements OnApplicationBootstrap {
   ) {}
 
   async list() {
-    const stats = this.db
-      .select({
-        pointId: scans.pointId,
-        scanCount: count().as('scan_count'),
-        lastScanAt: max(scans.scannedAt).as('last_scan_at'),
-      })
-      .from(scans)
-      .groupBy(scans.pointId)
-      .as('stats');
-
-    const [rows, allFixtures] = await Promise.all([
+    const [rows, allFixtures, stats] = await Promise.all([
+      readAll(this.db, points),
+      readAll(this.db, fixtures),
       this.db
-        .select({ point: points, scanCount: stats.scanCount, lastScanAt: stats.lastScanAt })
-        .from(points)
-        .leftJoin(stats, eq(stats.pointId, points.id))
-        .orderBy(desc(points.createdAt)),
-      this.db.select().from(fixtures).orderBy(asc(fixtures.position)),
+        .select({ pointId: scans.pointId, scanCount: count(), lastScanAt: max(scans.scannedAt) })
+        .from(scans)
+        .groupBy(scans.pointId),
     ]);
+    rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    allFixtures.sort((a, b) => a.position - b.position);
+    const statsByPoint = new Map(stats.map((s) => [s.pointId, s]));
 
     const byPoint = new Map<string, Fixture[]>();
     for (const f of allFixtures) {
@@ -51,12 +58,11 @@ export class PointsService implements OnApplicationBootstrap {
       byPoint.set(f.pointId, list);
     }
 
-    return rows.map((r) => ({
-      ...r.point,
-      fixtures: byPoint.get(r.point.id) ?? [],
-      scanCount: r.scanCount ?? 0,
-      // max() na kolumnie timestamp zwraca surową liczbę ms
-      lastScanAt: r.lastScanAt != null ? new Date(Number(r.lastScanAt)) : null,
+    return rows.map((p) => ({
+      ...p,
+      fixtures: byPoint.get(p.id) ?? [],
+      scanCount: statsByPoint.get(p.id)?.scanCount ?? 0,
+      lastScanAt: statsByPoint.get(p.id)?.lastScanAt ?? null,
     }));
   }
 
