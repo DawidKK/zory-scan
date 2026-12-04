@@ -6,6 +6,9 @@ import { VitePWA } from 'vite-plugin-pwa';
 // HTTPS=1 → self-signed cert, żeby kamera działała przy testach z telefonu w sieci lokalnej.
 const https = process.env.HTTPS === '1';
 
+// Cloudflare buduje branch staging z osobnym backendem (i bazą), żeby testy nie trafiały na produkcję.
+if (process.env.CF_PAGES_BRANCH === 'staging') process.env.VITE_API_URL = 'https://zory-scan-api-staging.onrender.com';
+
 export default defineConfig({
   plugins: [
     react(),
