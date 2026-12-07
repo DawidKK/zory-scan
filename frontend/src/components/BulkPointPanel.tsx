@@ -2,9 +2,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '../lib/api';
-import { compareNumbers, FIXTURE_OWNERSHIPS, FIXTURE_TYPES, pointTitle } from '../lib/network';
+import { compareNumbers, FIXTURE_OWNERSHIPS, FIXTURE_TYPES, pointTitle, POLE_TYPES } from '../lib/network';
 import { useNetwork } from '../lib/queries';
-import type { BulkPointsInput, FixtureOwnership, FixtureType, Point, PointStatus } from '../lib/types';
+import type { BulkPointsInput, FixtureOwnership, FixtureType, Point, PointStatus, PoleType } from '../lib/types';
 import { useToast } from './Toast';
 
 interface Props {
@@ -17,6 +17,12 @@ interface Props {
 interface Changes {
   status?: PointStatus;
   cableType?: string;
+  poleType?: PoleType | null;
+  poleTypeOther?: string;
+  height?: string;
+  armLength?: string;
+  armHeight?: string;
+  armType?: string;
   powerW?: string;
   type?: FixtureType | null;
   model?: string;
@@ -36,6 +42,7 @@ function common<T>(values: T[]): T | typeof MIXED | undefined {
 /** Wartość do pola formularza: przy różnych wartościach puste (placeholder mówi „— różne —”). */
 const plain = (v: string | number | null | undefined | typeof MIXED) => (v === MIXED || v == null ? '' : v);
 
+const num = (v: string | undefined) => (v ? Number(v) : null);
 const TYPE_NONE = 'none';
 const KEEP = '';
 
@@ -50,6 +57,12 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
   const cur = {
     status: common(points.map((p) => p.status)),
     cableType: common(points.map((p) => p.cableType ?? '')),
+    poleType: common(points.map((p) => p.poleType)),
+    poleTypeOther: common(points.filter((p) => p.poleType === 'other').map((p) => p.poleTypeOther)),
+    height: common(points.map((p) => p.height)),
+    armLength: common(points.map((p) => p.armLength)),
+    armHeight: common(points.map((p) => p.armHeight)),
+    armType: common(points.map((p) => p.armType ?? '')),
     powerW: common(allFixtures.map((f) => f.powerW)),
     type: common(allFixtures.map((f) => f.type)),
     model: common(allFixtures.filter((f) => f.type === 'other').map((f) => f.model)),
@@ -61,6 +74,7 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
   const multiFixture = points.filter((p) => p.fixtures.length > 1).length;
   const bare = points.filter((p) => p.fixtures.length === 0).length;
   const effectiveType = 'type' in changes ? changes.type : cur.type;
+  const effectivePoleType = 'poleType' in changes ? changes.poleType : cur.poleType;
   const changed = Object.keys(changes) as (keyof Changes)[];
 
   const set = <K extends keyof Changes>(key: K, value: Changes[K]) => setChanges((c) => ({ ...c, [key]: value }));
@@ -80,6 +94,15 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
         ids: points.map((p) => p.id),
         ...('status' in changes ? { status: changes.status } : {}),
         ...('cableType' in changes ? { cableType: changes.cableType?.trim() || null } : {}),
+        ...('poleType' in changes ? { poleType: changes.poleType ?? null } : {}),
+        // to, co widać w polu
+        ...('poleTypeOther' in changes || ('poleType' in changes && changes.poleType === 'other')
+          ? { poleTypeOther: changes.poleTypeOther ?? String(plain(cur.poleTypeOther)) }
+          : {}),
+        ...('height' in changes ? { height: num(changes.height) } : {}),
+        ...('armLength' in changes ? { armLength: num(changes.armLength) } : {}),
+        ...('armHeight' in changes ? { armHeight: num(changes.armHeight) } : {}),
+        ...('armType' in changes ? { armType: changes.armType?.trim() || null } : {}),
         ...(Object.keys(fixture).length ? { fixture } : {}),
       });
     },
@@ -90,6 +113,22 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
     },
     onError: (err) => setError(err.message),
   });
+
+  // funkcja, nie komponent: komponent zdefiniowany w renderze gubiłby fokus przy każdym znaku
+  const numberField = (label: string, k: 'height' | 'armLength' | 'armHeight') => (
+    <Field label={label} dirty={k in changes} onReset={() => reset(k)}>
+      <input
+        className="input tabular"
+        type="number"
+        step="any"
+        min={0}
+        max={100}
+        value={k in changes ? changes[k] : plain(cur[k])}
+        onChange={(e) => set(k, e.target.value)}
+        placeholder={cur[k] === MIXED ? '— różne —' : '—'}
+      />
+    </Field>
+  );
 
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -273,6 +312,56 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
               />
             </Field>
           </div>
+          <div className="field-row">
+            <Field label="Typ słupa" dirty={'poleType' in changes} onReset={() => reset('poleType')}>
+              <select
+                className="select"
+                value={'poleType' in changes ? changes.poleType ?? TYPE_NONE : KEEP}
+                onChange={(e) =>
+                  e.target.value === KEEP
+                    ? reset('poleType')
+                    : set('poleType', e.target.value === TYPE_NONE ? null : (e.target.value as PoleType))
+                }
+              >
+                <option value={KEEP}>{show(cur.poleType, (t) => POLE_TYPES.find((x) => x.value === t)?.label ?? '—')}</option>
+                <option value={TYPE_NONE}>— nie określono —</option>
+                {POLE_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            {numberField('Wysokość (m)', 'height')}
+          </div>
+          {effectivePoleType === 'other' && (
+            <Field label="Jaki typ słupa?" dirty={'poleTypeOther' in changes} onReset={() => reset('poleTypeOther')}>
+              <input
+                className="input"
+                value={'poleTypeOther' in changes ? changes.poleTypeOther : plain(cur.poleTypeOther)}
+                onChange={(e) => set('poleTypeOther', e.target.value)}
+                placeholder={cur.poleTypeOther === MIXED ? '— różne —' : 'opcjonalnie'}
+                maxLength={200}
+              />
+            </Field>
+          )}
+        </section>
+
+        <section className="panel-section">
+          <h3 className="panel-section-title">Wysięgnik</h3>
+          <div className="field-row">
+            {numberField('Długość (m)', 'armLength')}
+            {numberField('Wysokość (m)', 'armHeight')}
+          </div>
+          <Field label="Typ" dirty={'armType' in changes} onReset={() => reset('armType')}>
+            <input
+              className="input"
+              value={'armType' in changes ? changes.armType : plain(cur.armType)}
+              onChange={(e) => set('armType', e.target.value)}
+              placeholder={cur.armType === MIXED ? '— różne —' : 'np. jednoramienny'}
+              maxLength={100}
+            />
+          </Field>
         </section>
 
         {error && <p className="form-error">{error}</p>}

@@ -179,7 +179,9 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - **Edycja wielu słupów:** przycisk „Zaznacz wiele” na górnej belce (albo Ctrl/Cmd+klik na słupie) włącza tryb
   zaznaczania: klik dodaje lub odznacza słup, **Shift+klik zaznacza cały odcinek linii** od ostatnio klikniętego słupa
   (po drzewie zasilania, tylko w jednym obwodzie). W panelu szafy „zaznacz słupy” przy obwodzie zaznacza cały obwód.
-  Panel boczny pozwala zmienić razem: typ oprawy (+ opis dla „inne”), moc, stan słupa, typ kabla. Pole z różnymi
+  Panel boczny pozwala zmienić razem: typ oprawy (+ opis dla „inne”), moc, własność, producent, barwę i strumień oprawy;
+  stan, typ (+ opis dla „inny”) i wysokość słupa, typ kabla; długość, wysokość i typ wysięgnika (ustawiany na wszystkich
+  zaznaczonych słupach, także tych bez wysięgnika — takie słupy odznacz przed zapisem). Pole z różnymi
   wartościami pokazuje „— różne —”; zapisywane są **tylko zmienione pola**. Zmiana oprawy obejmuje **wszystkie oprawy**
   zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
@@ -267,6 +269,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 
 ## 10. Historia zmian
 
+- **2026-12-07:** edycja wielu słupów: typ i wysokość słupa oraz wysięgnik (długość, wysokość, typ).
 - **2026-12-07:** oprawa: wysokość zawieszenia (domyślnie słup + wysięgnik), własność (Gmina / TNT / obca), barwa (K), strumień świetlny (lm), producent.
 
 - **2026-12-04:** z produkcji usunięte słupy pokazowe i testowe (297); zostały słupy z importu, szafy i obwody.

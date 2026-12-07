@@ -254,6 +254,38 @@ export class BulkUpdatePointsDto {
   cableType?: string | null;
 
   @IsOptional()
+  @IsIn(POLE_TYPES)
+  poleType?: PoleType | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  poleTypeOther?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  height?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  armLength?: number | null;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  armHeight?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  armType?: string | null;
+
+  @IsOptional()
   @ValidateNested()
   @Type(() => BulkFixtureDto)
   fixture?: BulkFixtureDto;

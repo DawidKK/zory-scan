@@ -98,6 +98,12 @@ export interface BulkPointsInput {
   ids: string[];
   status?: PointStatus;
   cableType?: string | null;
+  poleType?: PoleType | null;
+  poleTypeOther?: string;
+  height?: number | null;
+  armLength?: number | null;
+  armHeight?: number | null;
+  armType?: string | null;
   fixture?: {
     powerW?: number | null;
     type?: FixtureType | null;

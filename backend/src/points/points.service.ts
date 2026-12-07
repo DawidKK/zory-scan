@@ -163,7 +163,17 @@ export class PointsService implements OnApplicationBootstrap {
     const pointSet = {
       ...(dto.status !== undefined ? { status: dto.status } : {}),
       ...(dto.cableType !== undefined ? { cableType: emptyToNull(dto.cableType) } : {}),
+      // opis ma sens tylko dla „inny”
+      ...(dto.poleType !== undefined
+        ? { poleType: dto.poleType, poleTypeOther: dto.poleType === 'other' ? (dto.poleTypeOther?.trim() ?? '') : '' }
+        : {}),
+      ...(dto.height !== undefined ? { height: dto.height } : {}),
+      ...(dto.armLength !== undefined ? { armLength: dto.armLength } : {}),
+      ...(dto.armHeight !== undefined ? { armHeight: dto.armHeight } : {}),
+      ...(dto.armType !== undefined ? { armType: emptyToNull(dto.armType) } : {}),
     };
+    // Sam opis typu bez zmiany typu → tylko słupy, które już są „inny”.
+    const poleTypeOtherOnly = dto.poleType === undefined && dto.poleTypeOther !== undefined;
     const fx = dto.fixture ?? {};
     const fixtureSet = {
       ...(fx.powerW !== undefined ? { powerW: fx.powerW } : {}),
@@ -200,6 +210,13 @@ export class PointsService implements OnApplicationBootstrap {
           .update(fixtures)
           .set({ model: fx.model!.trim() })
           .where(and(inArray(fixtures.pointId, ids), eq(fixtures.type, 'other'))),
+      );
+    if (poleTypeOtherOnly)
+      queries.push(
+        this.db
+          .update(points)
+          .set({ poleTypeOther: dto.poleTypeOther!.trim() })
+          .where(and(inArray(points.id, ids), eq(points.poleType, 'other'))),
       );
     if (!queries.length && !Object.keys(pointSet).length) throw new BadRequestException('Brak zmian do zapisania');
     // updatedAt słupa także wtedy, gdy zmieniły się tylko oprawy
