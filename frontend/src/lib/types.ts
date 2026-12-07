@@ -4,6 +4,7 @@ export type Phase = 'L1' | 'L2' | 'L3';
 export type PointStatus = 'existing' | 'planned';
 export type PoleType = 'aluminum' | 'steel' | 'concrete' | 'other';
 export type FixtureType = 'led' | 'sodium' | 'other';
+export type FixtureOwnership = 'gmina' | 'tnt' | 'foreign';
 export type Ownership = 'city' | 'foreign';
 export type Operation = 'own' | 'foreign';
 
@@ -15,6 +16,13 @@ export interface Fixture {
   type: FixtureType | null;
   /** Opis typu, tylko dla type = 'other'. */
   model: string;
+  /** Wysokość zawieszenia w metrach. null = suma słupa i wysięgnika (autoMountHeight). */
+  mountHeight: number | null;
+  ownership: FixtureOwnership | null;
+  /** Barwa światła w kelwinach. */
+  colorTempK: number | null;
+  lumens: number | null;
+  manufacturer: string | null;
 }
 
 export interface FixtureInput {
@@ -23,6 +31,11 @@ export interface FixtureInput {
   powerW: number | null;
   type: FixtureType | null;
   model: string;
+  mountHeight?: number | null;
+  ownership?: FixtureOwnership | null;
+  colorTempK?: number | null;
+  lumens?: number | null;
+  manufacturer?: string | null;
 }
 
 /** Słup oświetleniowy. */
@@ -85,7 +98,15 @@ export interface BulkPointsInput {
   ids: string[];
   status?: PointStatus;
   cableType?: string | null;
-  fixture?: { powerW?: number | null; type?: FixtureType | null; model?: string };
+  fixture?: {
+    powerW?: number | null;
+    type?: FixtureType | null;
+    model?: string;
+    ownership?: FixtureOwnership | null;
+    colorTempK?: number | null;
+    lumens?: number | null;
+    manufacturer?: string | null;
+  };
 }
 
 export interface Circuit {

@@ -1692,6 +1692,23 @@ button.tree-row {
 .fixture-model {
   grid-column: 1 / -2;
 }
+.fixture-extra {
+  grid-column: 1 / -2;
+  display: grid;
+  gap: 4px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+/* jedno pole na wiersz: etykieta z lewej, pole z prawej */
+.fixture-field {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-tertiary);
+}
 .radios {
   display: flex;
   flex-wrap: wrap;

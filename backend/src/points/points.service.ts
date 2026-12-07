@@ -167,6 +167,11 @@ export class PointsService implements OnApplicationBootstrap {
     const fx = dto.fixture ?? {};
     const fixtureSet = {
       ...(fx.powerW !== undefined ? { powerW: fx.powerW } : {}),
+      ...(fx.mountHeight !== undefined ? { mountHeight: fx.mountHeight } : {}),
+      ...(fx.ownership !== undefined ? { ownership: fx.ownership } : {}),
+      ...(fx.colorTempK !== undefined ? { colorTempK: fx.colorTempK } : {}),
+      ...(fx.lumens !== undefined ? { lumens: fx.lumens } : {}),
+      ...(fx.manufacturer !== undefined ? { manufacturer: emptyToNull(fx.manufacturer) } : {}),
       // opis ma sens tylko dla „inne”
       ...(fx.type !== undefined ? { type: fx.type, model: fx.type === 'other' ? (fx.model?.trim() ?? '') : '' } : {}),
     };
@@ -268,6 +273,11 @@ export class PointsService implements OnApplicationBootstrap {
           type: f.type ?? null,
           // opis ma sens tylko dla „inne”
           model: f.type === 'other' ? (f.model?.trim() ?? '') : '',
+          mountHeight: f.mountHeight ?? null,
+          ownership: f.ownership ?? null,
+          colorTempK: f.colorTempK ?? null,
+          lumens: f.lumens ?? null,
+          manufacturer: emptyToNull(f.manufacturer) ?? null,
           position: i,
         })),
       ),

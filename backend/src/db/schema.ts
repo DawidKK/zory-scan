@@ -119,6 +119,8 @@ export const PHASES = ['L1', 'L2', 'L3'] as const;
 export type Phase = (typeof PHASES)[number];
 export const FIXTURE_TYPES = ['led', 'sodium', 'other'] as const;
 export type FixtureType = (typeof FIXTURE_TYPES)[number];
+export const FIXTURE_OWNERSHIPS = ['gmina', 'tnt', 'foreign'] as const;
+export type FixtureOwnership = (typeof FIXTURE_OWNERSHIPS)[number];
 
 /** Oprawa oświetleniowa zamontowana na słupie (może ich być kilka: 15a, 15b). */
 export const fixtures = sqliteTable(
@@ -136,6 +138,15 @@ export const fixtures = sqliteTable(
     type: text('type', { enum: FIXTURE_TYPES }),
     /** Opis typu, tylko dla type = 'other' (np. "metalohalogenkowa"). */
     model: text('model').notNull().default(''),
+    /** Wysokość zawieszenia w metrach. null = suma wysokości słupa i wysięgnika (liczona w UI). */
+    mountHeight: real('mount_height'),
+    /** Własność oprawy: Gmina, TNT albo obca. null = nie określono. */
+    ownership: text('ownership', { enum: FIXTURE_OWNERSHIPS }),
+    /** Barwa światła w kelwinach (np. 3000). */
+    colorTempK: integer('color_temp_k'),
+    /** Strumień świetlny w lumenach. */
+    lumens: integer('lumens'),
+    manufacturer: text('manufacturer'),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),
   },

@@ -106,6 +106,14 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 - **Wysięgnik:** jeden na słup; długość i wysokość w metrach (0–100) oraz typ jako wolny tekst. Wszystkie pola opcjonalne.
 - **Oprawa:** typ `led` / `sodium` (sodowa) / `other` (inne). Opis tekstowy (`model`) jest opcjonalny i zapisywany tylko
   przy „inne”. Przy LED i sodowej API go czyści.
+  Pozostałe pola oprawy (wszystkie opcjonalne):
+  - **wysokość zawieszenia** (m, 0–100). Puste pole = wysokość słupa + wysokość wysięgnika (brak wysięgnika = 0),
+    liczone w UI, nie zapisywane. Ręcznie wpisujemy tylko wyjątki (np. niżej zawieszona oprawa chodnikowa).
+    Bez wysokości słupa UI nie podpowiada sumy.
+  - **własność:** `gmina` (Gmina) / `tnt` (TNT) / `foreign` (obca). Osobny słownik niż własność szafy.
+  - **barwa** (K, liczba), **strumień świetlny** (lm, liczba), **producent** (tekst, UI podpowiada już wpisanych).
+  Nowe pola są tylko w panelu admina (bez skanera i eksportu). W edycji wielu słupów: własność, barwa, strumień,
+  producent; wysokość zawieszenia tylko na pojedynczym słupie.
 
 ### 4.6 Kody QR i skany
 
@@ -140,7 +148,8 @@ points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, co
                  arm_length? (m), arm_height? (m), arm_type? (wysięgnik),
                  source? (np. gesut_wms), source_id? (unikalny; null = słup dodany ręcznie)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
-                 model (opis tylko dla other), position
+                 model (opis tylko dla other), mount_height? (m; null = słup + wysięgnik),
+                 ownership? (gmina|tnt|foreign), color_temp_k?, lumens?, manufacturer?, position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
 ```
 
@@ -236,6 +245,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-12-01 | Zabezpieczenie jako pole obwodu (`circuits.fuse_a`), edytowalne też z formularza słupa | wkładka fizycznie zabezpiecza cały obwód; pole przy słupie pozwalałoby na sprzeczne wartości w jednym obwodzie |
 | 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
+| 2026-12-07 | Wysokość zawieszenia oprawy: `null` = suma słupa i wysięgnika liczona w UI, zapisujemy tylko ręczne wyjątki | po poprawce wysokości słupa lub wysięgnika oprawy nie mają nieaktualnych kopii sumy; wyjątki są rzadkie |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
@@ -256,6 +266,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-07:** oprawa: wysokość zawieszenia (domyślnie słup + wysięgnik), własność (Gmina / TNT / obca), barwa (K), strumień świetlny (lm), producent.
 
 - **2026-12-04:** z produkcji usunięte słupy pokazowe i testowe (297); zostały słupy z importu, szafy i obwody.
 - **2026-12-04:** import latarni na produkcję (`--prod`) i przywracanie usuniętych słupów z kopii bazy.

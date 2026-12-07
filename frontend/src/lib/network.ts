@@ -1,5 +1,5 @@
 import { distanceMeters } from './geo';
-import type { Cabinet, Circuit, Fixture, FixtureType, Operation, Ownership, Phase, Point, PoleType } from './types';
+import type { Cabinet, Circuit, Fixture, FixtureOwnership, FixtureType, Operation, Ownership, Phase, Point, PoleType } from './types';
 
 /* ---------- Formatowanie ---------- */
 
@@ -44,6 +44,14 @@ export const OWNERSHIPS: { value: Ownership; label: string }[] = [
   { value: 'city', label: 'Gmina Miejska Żory' },
   { value: 'foreign', label: 'Obca' },
 ];
+export const FIXTURE_OWNERSHIPS: { value: FixtureOwnership; label: string }[] = [
+  { value: 'gmina', label: 'Gmina' },
+  { value: 'tnt', label: 'TNT' },
+  { value: 'foreign', label: 'Obca' },
+];
+/** Domyślna wysokość zawieszenia oprawy: słup + wysięgnik (brak wysięgnika = 0). Bez wysokości słupa nie zgadujemy. */
+export const autoMountHeight = (height: number | null, armHeight: number | null) =>
+  height == null ? null : Math.round((height + (armHeight ?? 0)) * 100) / 100; // bez 6,300000000000001
 export const OPERATIONS: { value: Operation; label: string }[] = [
   { value: 'own', label: 'Własna' },
   { value: 'foreign', label: 'Obca' },

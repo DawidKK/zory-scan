@@ -6,6 +6,7 @@ import { api } from '../lib/api';
 import { fullDate, timeAgo } from '../lib/format';
 import { distanceMeters, formatDistance, nearestPoint } from '../lib/geo';
 import {
+  autoMountHeight,
   cabinetLabel,
   circuitColor,
   circuitLabel,
@@ -13,6 +14,7 @@ import {
   compareNumbers,
   descendants,
   feedOrigin,
+  FIXTURE_OWNERSHIPS,
   FIXTURE_TYPES,
   fuseOverload,
   nextPhase,
@@ -27,7 +29,7 @@ import {
   toRoman,
 } from '../lib/network';
 import { useNetwork } from '../lib/queries';
-import type { FixtureInput, Phase, Point, PointInput, PointStatus, PoleType } from '../lib/types';
+import type { FixtureInput, FixtureOwnership, Phase, Point, PointInput, PointStatus, PoleType } from '../lib/types';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
 import { Section, useOpenSections } from './Fold';
@@ -68,7 +70,13 @@ const toRow = (f: FixtureInput): FixtureRow => ({
   powerW: f.powerW,
   type: f.type,
   model: f.model,
+  mountHeight: f.mountHeight ?? null,
+  ownership: f.ownership ?? null,
+  colorTempK: f.colorTempK ?? null,
+  lumens: f.lumens ?? null,
+  manufacturer: f.manufacturer ?? null,
 });
+const numOrNull = (v: string) => (v === '' ? null : Number(v));
 
 export function PointPanel({
   point,
@@ -220,7 +228,8 @@ export function PointPanel({
       const suffix = list.length ? nextSuffix(withSuffixes.map((f) => f.suffix)) : null;
       return [
         ...withSuffixes,
-        toRow({ suffix, phase, powerW: template?.powerW ?? null, type: template?.type ?? null, model: template?.model ?? '' }),
+        // wysokość zawieszenia nie przechodzi: ręczna wartość to wyjątek dla konkretnej oprawy
+        toRow({ ...template, suffix, phase, mountHeight: null, model: template?.model ?? '', powerW: template?.powerW ?? null, type: template?.type ?? null }),
       ];
     });
   }
@@ -245,7 +254,11 @@ export function PointPanel({
       armType: armType.trim() || null,
       cableLength: length != null && Number.isFinite(length) ? length : null,
       cableType: cableType.trim() || null,
-      fixtures: fixtures.map(({ key: _key, ...f }) => ({ ...f, suffix: f.suffix?.trim() || null })),
+      fixtures: fixtures.map(({ key: _key, ...f }) => ({
+        ...f,
+        suffix: f.suffix?.trim() || null,
+        manufacturer: f.manufacturer?.trim() || null,
+      })),
     };
   }
   // Stan formularza z ostatniego zapisu: porównanie pokazuje „niezapisane zmiany”, także w zwiniętych sekcjach.
@@ -297,6 +310,14 @@ export function PointPanel({
     suggestion.branch && { label: 'Odgałęzienie', value: suggestion.branch },
   ].filter((c): c is { label: string; value: string } => !!c && c.value !== number);
 
+  const mountAuto = autoMountHeight(numOrNull(height), numOrNull(armHeight));
+  const manufacturers = useMemo(
+    () =>
+      [...new Set(allPoints.flatMap((p) => p.fixtures.map((f) => f.manufacturer?.trim())).filter((m): m is string => !!m))].sort(
+        (a, b) => a.localeCompare(b, 'pl'),
+      ),
+    [allPoints],
+  );
   const sections = useOpenSections('zs_point_sections', point ? ['fixtures'] : ['power', 'fixtures'], !point);
   const fx = fixtureSummary(fixtures);
   const phasesText = fixtures.some((f) => f.phase) ? fixtures.map((f) => f.phase ?? '—').join(' · ') : '—';
@@ -626,10 +647,79 @@ export function PointPanel({
                         aria-label="Opis typu oprawy"
                       />
                     )}
+                    <div className="fixture-extra">
+                      <label className="fixture-field">
+                        <span>Wys. zawieszenia (m)</span>
+                        <input
+                          className="input input-sm tabular"
+                          type="number"
+                          step="any"
+                          min={0}
+                          max={100}
+                          value={f.mountHeight ?? ''}
+                          onChange={(e) => updateFixture(f.key, { mountHeight: numOrNull(e.target.value) })}
+                          // puste pole = słup + wysięgnik
+                          placeholder={mountAuto != null ? `${String(mountAuto).replace('.', ',')} auto` : '—'}
+                        />
+                      </label>
+                      <label className="fixture-field">
+                        <span>Własność</span>
+                        <select
+                          className="select select-sm"
+                          value={f.ownership ?? ''}
+                          onChange={(e) => updateFixture(f.key, { ownership: (e.target.value || null) as FixtureOwnership | null })}
+                        >
+                          <option value="">—</option>
+                          {FIXTURE_OWNERSHIPS.map((o) => (
+                            <option key={o.value} value={o.value}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                      <label className="fixture-field">
+                        <span>Barwa (K)</span>
+                        <input
+                          className="input input-sm tabular"
+                          type="number"
+                          min={0}
+                          value={f.colorTempK ?? ''}
+                          onChange={(e) => updateFixture(f.key, { colorTempK: numOrNull(e.target.value) })}
+                          placeholder="—"
+                        />
+                      </label>
+                      <label className="fixture-field">
+                        <span>Strumień (lm)</span>
+                        <input
+                          className="input input-sm tabular"
+                          type="number"
+                          min={0}
+                          value={f.lumens ?? ''}
+                          onChange={(e) => updateFixture(f.key, { lumens: numOrNull(e.target.value) })}
+                          placeholder="—"
+                        />
+                      </label>
+                      <label className="fixture-field">
+                        <span>Producent</span>
+                        <input
+                          className="input input-sm"
+                          list="fixture-manufacturers"
+                          value={f.manufacturer ?? ''}
+                          onChange={(e) => updateFixture(f.key, { manufacturer: e.target.value || null })}
+                          placeholder="—"
+                          maxLength={200}
+                        />
+                      </label>
+                    </div>
                   </div>
                 ))}
               </div>
             )}
+            <datalist id="fixture-manufacturers">
+              {manufacturers.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
             <button type="button" className="btn btn-secondary btn-sm btn-start" onClick={addFixture}>
               <Plus size={14} strokeWidth={1.75} />
               Dodaj oprawę

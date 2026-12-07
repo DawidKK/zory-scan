@@ -18,10 +18,12 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
+  FIXTURE_OWNERSHIPS,
   FIXTURE_TYPES,
   PHASES,
   POINT_STATUSES,
   POLE_TYPES,
+  type FixtureOwnership,
   type FixtureType,
   type Phase,
   type PointStatus,
@@ -52,6 +54,33 @@ export class FixtureInputDto {
   @IsString()
   @MaxLength(200)
   model?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  mountHeight?: number | null;
+
+  @IsOptional()
+  @IsIn(FIXTURE_OWNERSHIPS)
+  ownership?: FixtureOwnership | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000)
+  colorTempK?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  lumens?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  manufacturer?: string | null;
 }
 
 /**
@@ -178,6 +207,33 @@ export class BulkFixtureDto {
   @IsString()
   @MaxLength(200)
   model?: string;
+
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  @Max(100)
+  mountHeight?: number | null;
+
+  @IsOptional()
+  @IsIn(FIXTURE_OWNERSHIPS)
+  ownership?: FixtureOwnership | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100000)
+  colorTempK?: number | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(1000000)
+  lumens?: number | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  manufacturer?: string | null;
 }
 
 /** Wspólna edycja wielu słupów: zmienia tylko podane pola, na wszystkich oprawach zaznaczonych słupów. */

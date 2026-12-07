@@ -2,9 +2,9 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { api } from '../lib/api';
-import { compareNumbers, FIXTURE_TYPES, pointTitle } from '../lib/network';
+import { compareNumbers, FIXTURE_OWNERSHIPS, FIXTURE_TYPES, pointTitle } from '../lib/network';
 import { useNetwork } from '../lib/queries';
-import type { BulkPointsInput, FixtureType, Point, PointStatus } from '../lib/types';
+import type { BulkPointsInput, FixtureOwnership, FixtureType, Point, PointStatus } from '../lib/types';
 import { useToast } from './Toast';
 
 interface Props {
@@ -20,6 +20,10 @@ interface Changes {
   powerW?: string;
   type?: FixtureType | null;
   model?: string;
+  ownership?: FixtureOwnership | null;
+  colorTempK?: string;
+  lumens?: string;
+  manufacturer?: string;
 }
 
 const MIXED: unique symbol = Symbol('mixed');
@@ -49,6 +53,10 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
     powerW: common(allFixtures.map((f) => f.powerW)),
     type: common(allFixtures.map((f) => f.type)),
     model: common(allFixtures.filter((f) => f.type === 'other').map((f) => f.model)),
+    ownership: common(allFixtures.map((f) => f.ownership)),
+    colorTempK: common(allFixtures.map((f) => f.colorTempK)),
+    lumens: common(allFixtures.map((f) => f.lumens)),
+    manufacturer: common(allFixtures.map((f) => f.manufacturer ?? '')),
   } as const; // as const: inaczej unique symbol MIXED poszerza się do symbol
   const multiFixture = points.filter((p) => p.fixtures.length > 1).length;
   const bare = points.filter((p) => p.fixtures.length === 0).length;
@@ -63,6 +71,10 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
       const fixture: NonNullable<BulkPointsInput['fixture']> = {};
       if ('powerW' in changes) fixture.powerW = changes.powerW ? Number(changes.powerW) : null;
       if ('type' in changes) fixture.type = changes.type ?? null;
+      if ('ownership' in changes) fixture.ownership = changes.ownership ?? null;
+      if ('colorTempK' in changes) fixture.colorTempK = changes.colorTempK ? Number(changes.colorTempK) : null;
+      if ('lumens' in changes) fixture.lumens = changes.lumens ? Number(changes.lumens) : null;
+      if ('manufacturer' in changes) fixture.manufacturer = changes.manufacturer?.trim() || null;
       if ('model' in changes || ('type' in changes && changes.type === 'other')) fixture.model = changes.model ?? String(plain(cur.model)); // to, co widać w polu
       return api.bulkUpdatePoints({
         ids: points.map((p) => p.id),
@@ -180,7 +192,61 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
               />
             </Field>
           )}
-          <p className="panel-hint panel-hint-tight">Fazę ustawiasz na każdym słupie osobno.</p>
+          <div className="field-row">
+            <Field label="Własność" dirty={'ownership' in changes} onReset={() => reset('ownership')}>
+              <select
+                className="select"
+                value={'ownership' in changes ? changes.ownership ?? TYPE_NONE : KEEP}
+                onChange={(e) =>
+                  e.target.value === KEEP
+                    ? reset('ownership')
+                    : set('ownership', e.target.value === TYPE_NONE ? null : (e.target.value as FixtureOwnership))
+                }
+              >
+                <option value={KEEP}>{show(cur.ownership, (o) => FIXTURE_OWNERSHIPS.find((x) => x.value === o)?.label ?? '—')}</option>
+                <option value={TYPE_NONE}>— nie określono —</option>
+                {FIXTURE_OWNERSHIPS.map((o) => (
+                  <option key={o.value} value={o.value}>
+                    {o.label}
+                  </option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Producent" dirty={'manufacturer' in changes} onReset={() => reset('manufacturer')}>
+              <input
+                className="input"
+                value={'manufacturer' in changes ? changes.manufacturer : plain(cur.manufacturer)}
+                onChange={(e) => set('manufacturer', e.target.value)}
+                placeholder={cur.manufacturer === MIXED ? '— różne —' : '—'}
+                maxLength={200}
+              />
+            </Field>
+          </div>
+          <div className="field-row">
+            <Field label="Barwa K" dirty={'colorTempK' in changes} onReset={() => reset('colorTempK')}>
+              <input
+                className="input tabular"
+                type="number"
+                min={0}
+                value={'colorTempK' in changes ? changes.colorTempK : plain(cur.colorTempK)}
+                onChange={(e) => set('colorTempK', e.target.value)}
+                placeholder={cur.colorTempK === MIXED ? '— różne —' : '—'}
+              />
+            </Field>
+            <Field label="Strumień lm" dirty={'lumens' in changes} onReset={() => reset('lumens')}>
+              <input
+                className="input tabular"
+                type="number"
+                min={0}
+                value={'lumens' in changes ? changes.lumens : plain(cur.lumens)}
+                onChange={(e) => set('lumens', e.target.value)}
+                placeholder={cur.lumens === MIXED ? '— różne —' : '—'}
+              />
+            </Field>
+          </div>
+          <p className="panel-hint panel-hint-tight">
+            Fazę i wysokość zawieszenia ustawiasz na każdym słupie osobno.
+          </p>
         </section>
 
         <section className="panel-section">
