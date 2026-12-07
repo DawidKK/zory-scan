@@ -1,0 +1,1 @@
+ALTER TABLE `fixtures` ADD `lens_type` text;

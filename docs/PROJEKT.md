@@ -112,8 +112,9 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
     Bez wysokości słupa UI nie podpowiada sumy.
   - **własność:** `gmina` (Gmina) / `tnt` (TNT) / `foreign` (obca). Osobny słownik niż własność szafy.
   - **barwa** (K, liczba), **strumień świetlny** (lm, liczba), **producent** (tekst, UI podpowiada już wpisanych).
+  - **typ soczewki:** wolny tekst (na razie bez słownika).
   Nowe pola są tylko w panelu admina (bez skanera i eksportu). W edycji wielu słupów: własność, barwa, strumień,
-  producent; wysokość zawieszenia tylko na pojedynczym słupie.
+  producent, typ soczewki; wysokość zawieszenia tylko na pojedynczym słupie.
 
 ### 4.6 Kody QR i skany
 
@@ -149,7 +150,8 @@ points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, co
                  source? (np. gesut_wms), source_id? (unikalny; null = słup dodany ręcznie)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
                  model (opis tylko dla other), mount_height? (m; null = słup + wysięgnik),
-                 ownership? (gmina|tnt|foreign), color_temp_k?, lumens?, manufacturer?, position
+                 ownership? (gmina|tnt|foreign), color_temp_k?, lumens?, manufacturer?,
+                 lens_type?, position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
 ```
 
@@ -179,7 +181,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - **Edycja wielu słupów:** przycisk „Zaznacz wiele” na górnej belce (albo Ctrl/Cmd+klik na słupie) włącza tryb
   zaznaczania: klik dodaje lub odznacza słup, **Shift+klik zaznacza cały odcinek linii** od ostatnio klikniętego słupa
   (po drzewie zasilania, tylko w jednym obwodzie). W panelu szafy „zaznacz słupy” przy obwodzie zaznacza cały obwód.
-  Panel boczny pozwala zmienić razem: typ oprawy (+ opis dla „inne”), moc, własność, producent, barwę i strumień oprawy;
+  Panel boczny pozwala zmienić razem: typ oprawy (+ opis dla „inne”), moc, własność, producent, barwę, strumień i typ soczewki oprawy;
   stan, typ (+ opis dla „inny”) i wysokość słupa, typ kabla; długość, wysokość i typ wysięgnika (ustawiany na wszystkich
   zaznaczonych słupach, także tych bez wysięgnika — takie słupy odznacz przed zapisem). Pole z różnymi
   wartościami pokazuje „— różne —”; zapisywane są **tylko zmienione pola**. Zmiana oprawy obejmuje **wszystkie oprawy**
@@ -268,6 +270,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-07:** oprawa: typ soczewki (tekst).
 
 - **2026-12-07:** edycja wielu słupów: typ i wysokość słupa oraz wysięgnik (długość, wysokość, typ).
 - **2026-12-07:** oprawa: wysokość zawieszenia (domyślnie słup + wysięgnik), własność (Gmina / TNT / obca), barwa (K), strumień świetlny (lm), producent.

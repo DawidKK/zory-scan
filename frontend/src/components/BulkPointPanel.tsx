@@ -30,6 +30,7 @@ interface Changes {
   colorTempK?: string;
   lumens?: string;
   manufacturer?: string;
+  lensType?: string;
 }
 
 const MIXED: unique symbol = Symbol('mixed');
@@ -70,6 +71,7 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
     colorTempK: common(allFixtures.map((f) => f.colorTempK)),
     lumens: common(allFixtures.map((f) => f.lumens)),
     manufacturer: common(allFixtures.map((f) => f.manufacturer ?? '')),
+    lensType: common(allFixtures.map((f) => f.lensType ?? '')),
   } as const; // as const: inaczej unique symbol MIXED poszerza się do symbol
   const multiFixture = points.filter((p) => p.fixtures.length > 1).length;
   const bare = points.filter((p) => p.fixtures.length === 0).length;
@@ -89,6 +91,7 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
       if ('colorTempK' in changes) fixture.colorTempK = changes.colorTempK ? Number(changes.colorTempK) : null;
       if ('lumens' in changes) fixture.lumens = changes.lumens ? Number(changes.lumens) : null;
       if ('manufacturer' in changes) fixture.manufacturer = changes.manufacturer?.trim() || null;
+      if ('lensType' in changes) fixture.lensType = changes.lensType?.trim() || null;
       if ('model' in changes || ('type' in changes && changes.type === 'other')) fixture.model = changes.model ?? String(plain(cur.model)); // to, co widać w polu
       return api.bulkUpdatePoints({
         ids: points.map((p) => p.id),
@@ -283,6 +286,15 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
               />
             </Field>
           </div>
+          <Field label="Typ soczewki" dirty={'lensType' in changes} onReset={() => reset('lensType')}>
+            <input
+              className="input"
+              value={'lensType' in changes ? changes.lensType : plain(cur.lensType)}
+              onChange={(e) => set('lensType', e.target.value)}
+              placeholder={cur.lensType === MIXED ? '— różne —' : '—'}
+              maxLength={200}
+            />
+          </Field>
           <p className="panel-hint panel-hint-tight">
             Fazę i wysokość zawieszenia ustawiasz na każdym słupie osobno.
           </p>

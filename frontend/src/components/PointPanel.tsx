@@ -75,6 +75,7 @@ const toRow = (f: FixtureInput): FixtureRow => ({
   colorTempK: f.colorTempK ?? null,
   lumens: f.lumens ?? null,
   manufacturer: f.manufacturer ?? null,
+  lensType: f.lensType ?? null,
 });
 const numOrNull = (v: string) => (v === '' ? null : Number(v));
 
@@ -258,6 +259,7 @@ export function PointPanel({
         ...f,
         suffix: f.suffix?.trim() || null,
         manufacturer: f.manufacturer?.trim() || null,
+        lensType: f.lensType?.trim() || null,
       })),
     };
   }
@@ -706,6 +708,16 @@ export function PointPanel({
                           list="fixture-manufacturers"
                           value={f.manufacturer ?? ''}
                           onChange={(e) => updateFixture(f.key, { manufacturer: e.target.value || null })}
+                          placeholder="—"
+                          maxLength={200}
+                        />
+                      </label>
+                      <label className="fixture-field">
+                        <span>Typ soczewki</span>
+                        <input
+                          className="input input-sm"
+                          value={f.lensType ?? ''}
+                          onChange={(e) => updateFixture(f.key, { lensType: e.target.value || null })}
                           placeholder="—"
                           maxLength={200}
                         />

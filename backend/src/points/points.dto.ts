@@ -81,6 +81,11 @@ export class FixtureInputDto {
   @IsString()
   @MaxLength(200)
   manufacturer?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  lensType?: string | null;
 }
 
 /**
@@ -234,6 +239,11 @@ export class BulkFixtureDto {
   @IsString()
   @MaxLength(200)
   manufacturer?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  lensType?: string | null;
 }
 
 /** Wspólna edycja wielu słupów: zmienia tylko podane pola, na wszystkich oprawach zaznaczonych słupów. */

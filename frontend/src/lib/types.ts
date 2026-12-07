@@ -23,6 +23,7 @@ export interface Fixture {
   colorTempK: number | null;
   lumens: number | null;
   manufacturer: string | null;
+  lensType: string | null;
 }
 
 export interface FixtureInput {
@@ -36,6 +37,7 @@ export interface FixtureInput {
   colorTempK?: number | null;
   lumens?: number | null;
   manufacturer?: string | null;
+  lensType?: string | null;
 }
 
 /** Słup oświetleniowy. */
@@ -112,6 +114,7 @@ export interface BulkPointsInput {
     colorTempK?: number | null;
     lumens?: number | null;
     manufacturer?: string | null;
+    lensType?: string | null;
   };
 }
 

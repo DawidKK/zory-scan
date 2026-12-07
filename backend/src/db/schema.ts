@@ -147,6 +147,8 @@ export const fixtures = sqliteTable(
     /** Strumień świetlny w lumenach. */
     lumens: integer('lumens'),
     manufacturer: text('manufacturer'),
+    /** Typ soczewki, wolny tekst (brak słownika). */
+    lensType: text('lens_type'),
     position: integer('position').notNull().default(0),
     createdAt: createdAt(),
   },

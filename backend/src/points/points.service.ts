@@ -182,6 +182,7 @@ export class PointsService implements OnApplicationBootstrap {
       ...(fx.colorTempK !== undefined ? { colorTempK: fx.colorTempK } : {}),
       ...(fx.lumens !== undefined ? { lumens: fx.lumens } : {}),
       ...(fx.manufacturer !== undefined ? { manufacturer: emptyToNull(fx.manufacturer) } : {}),
+      ...(fx.lensType !== undefined ? { lensType: emptyToNull(fx.lensType) } : {}),
       // opis ma sens tylko dla „inne”
       ...(fx.type !== undefined ? { type: fx.type, model: fx.type === 'other' ? (fx.model?.trim() ?? '') : '' } : {}),
     };
@@ -295,6 +296,7 @@ export class PointsService implements OnApplicationBootstrap {
           colorTempK: f.colorTempK ?? null,
           lumens: f.lumens ?? null,
           manufacturer: emptyToNull(f.manufacturer) ?? null,
+          lensType: emptyToNull(f.lensType) ?? null,
           position: i,
         })),
       ),
