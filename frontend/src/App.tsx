@@ -9,6 +9,7 @@ import { ScansPage } from './pages/admin/ScansPage';
 import { PointsPage } from './pages/admin/PointsPage';
 import { CabinetsPage } from './pages/admin/CabinetsPage';
 import { QrPage } from './pages/admin/QrPage';
+import { DocsPage } from './pages/admin/DocsPage';
 
 /** Przerysowuje drzewo, gdy API zwróci 401 (token wyczyszczony). */
 function useAuthRefresh() {
@@ -65,6 +66,8 @@ export function App() {
         <Route path="points" element={<PointsPage />} />
         <Route path="cabinets" element={<CabinetsPage />} />
         <Route path="qr" element={<QrPage />} />
+        <Route path="dokumentacja" element={<DocsPage />} />
+        <Route path="dokumentacja/:slug" element={<DocsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/scan" replace />} />
     </Routes>

@@ -222,6 +222,10 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   i gwarancja są na razie puste (nie zbieramy tych danych). CSV: separator `;` i UTF-8 z BOM (polski Excel).
   Plik generuje przeglądarka (`frontend/src/lib/export.ts`, `exceljs` ładowany dopiero przy eksporcie).
 - **Panel boczny:** zakładki „Sieć” (drzewo SOU › obwód › słupy) i „Ostatnie skany”.
+- **Dokumentacja** (menu admina, `/admin/dokumentacja`): opis dla użytkownika (wprowadzenie, model danych z diagramami,
+  funkcje, słownik). Treść to pliki `backend/dokumentacja/NN-slug.md` (kolejność z numeru, tytuł z `# `), podawane przez
+  `GET /docs` tylko adminowi, więc nie trafiają do publicznej paczki frontendu. Diagramy: bloki ```mermaid
+  (biblioteka ładowana dopiero na tej stronie). Linki między stronami: `[Słownik](slownik)`.
 
 ## 7. Środowiska i dane
 
@@ -289,6 +293,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-09:** zakładka „Dokumentacja” w adminie (opis funkcji i modelu danych dla użytkownika).
 
 - **2026-12-09:** słup i szafa: zdjęcie (całe + miniatura z zaznaczonego fragmentu) na górze panelu, podgląd w oknie, ołówek zmienia zdjęcie, zdjęcie można wybrać już przy tworzeniu; skaner pokazuje miniaturę i zdjęcie na cały ekran; pliki w Cloudflare R2.
 

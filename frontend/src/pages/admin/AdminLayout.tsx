@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Activity, LogOut, Map as MapIcon, MapPin, Moon, QrCode, ScanLine, Sun, Zap } from 'lucide-react';
+import { Activity, BookOpen, LogOut, Map as MapIcon, MapPin, Moon, QrCode, ScanLine, Sun, Zap } from 'lucide-react';
 import { clearToken } from '../../lib/auth';
 import { useCabinets, usePoints, useScans } from '../../lib/queries';
 import { useTheme } from '../../lib/theme';
@@ -53,6 +53,10 @@ export function AdminLayout() {
           <NavLink to="/admin/qr" className={navClass}>
             <QrCode {...ICON} />
             <span>QR Code</span>
+          </NavLink>
+          <NavLink to="/admin/dokumentacja" className={navClass}>
+            <BookOpen {...ICON} />
+            <span>Dokumentacja</span>
           </NavLink>
         </nav>
 

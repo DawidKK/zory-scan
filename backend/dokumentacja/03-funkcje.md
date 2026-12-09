@@ -1,0 +1,70 @@
+# Funkcje
+
+## Mapa
+
+- **Dodawanie:** przełącznik „Słup / SOU” na górze decyduje, co tworzy kliknięcie w mapę.
+- **Zaznaczenie słupa** podświetla drogę zasilania od szafy i słupy zasilane dalej.
+- **Widoczność:** domyślnie widać tylko szafy. Kliknięcie szafy lub jej słupa pokazuje słupy tej szafy.
+  „Słupy zawsze widoczne” pokazuje całą sieć.
+- **Grupowanie:** przy ponad 500 widocznych słupach dalekie przybliżenie łączy je w kółka z liczbą.
+- **Filtry:** zakres (cała sieć / szafa / nieprzypisane), linie kabli, numery słupów, heatmapa skanów.
+- **Wyszukiwarka** w górnej belce: wyniki zostają w kolorze, reszta się wyszarza. Esc czyści pole.
+
+## Rysowanie obwodu
+
+Ołówek przy obwodzie (w panelu szafy albo w zakładce „Sieć”) włącza rysowanie:
+
+- każde kliknięcie mapy dodaje **kolejny słup** z podpowiedzianym numerem i fazą;
+- kliknięcie istniejącego słupa obwodu zaczyna od niego **odgałęzienie**;
+- „Od szafy” zaczyna nową linię prosto z szafy;
+- Esc kończy.
+
+## Panel słupa
+
+- Na górze **zdjęcie** (miniatura, kliknięcie powiększa) i **karta słupa**: oznaczenie, stan, adres, oprawy, fazy,
+  zabezpieczenie z ostrzeżeniem, skany.
+- Niżej zwijane sekcje: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Przeglądarka pamięta, które są rozwinięte.
+- **„Wskaż”** przy słupie poprzedzającym: kliknij słup na mapie, a formularz ustawi też szafę i obwód.
+- Pasek „Zapisz” na dole pokazuje „niezapisane”, gdy coś zmieniono.
+
+## Panel szafy
+
+Ten sam układ: zdjęcie, karta (obwody z ostrzeżeniem o przeciążeniu, liczba słupów i opraw, moc), sekcje Szafa, Obwody,
+Lokalizacja, Szczegóły. W wierszu obwodu: zabezpieczenie, typ kabla, ołówek do rysowania i „zaznacz słupy”.
+
+## Edycja wielu słupów
+
+„Zaznacz wiele” (albo Ctrl/Cmd + klik) włącza zaznaczanie:
+
+- klik dodaje lub odznacza słup, **Shift + klik zaznacza cały odcinek linii**;
+- w panelu szafy „zaznacz słupy” przy obwodzie zaznacza cały obwód.
+
+Razem można zmienić m.in. typ i moc opraw, własność, producenta, barwę, strumień, typ soczewki, stan, typ i wysokość
+słupa, kabel i wysięgnik. Pole z różnymi wartościami pokazuje „— różne —”, a zapisują się **tylko zmienione pola**.
+Fazy, numery i połączenia zmienia się tylko na pojedynczym słupie.
+
+## Zdjęcia
+
+- Słup i szafa mają po jednym zdjęciu. Przyjmowane formaty: JPG, PNG, WebP, HEIC (iPhone), do 25 MB.
+- Po wyborze pliku zaznaczasz fragment na **miniaturę**. **Całe zdjęcie** też się zapisuje i otwiera się po kliknięciu.
+- Zdjęcie można wybrać już przy tworzeniu słupa lub szafy, a wyśle się po zapisaniu.
+- Zdjęcie zmienia się ołówkiem obok miniatury.
+
+## Kody QR i skaner
+
+- Zakładka **QR Code** generuje kody słupów. Kod zawiera link do skanera, więc działa też zwykłym aparatem w telefonie.
+- Skaner po zeskanowaniu pokazuje: oznaczenie, szafę, obwód z zabezpieczeniem, numer, nr inwentarzowy, oprawy, adres,
+  treść i zdjęcie (miniatura, kliknięcie otwiera je na cały ekran).
+- Każdy skan zapisuje się z czasem, urządzeniem i (jeśli telefon pozwoli) lokalizacją. Lista „Ostatnie skany”
+  odświeża się co 10 s.
+
+## Listy i eksport
+
+- **Słupy** i **Szafy SOU** w menu: listy z wyszukiwaniem, kliknięcie otwiera ten sam formularz co na mapie.
+- **Eksport zestawienia szaf** (Excel / CSV) w układzie ewidencji urzędu: wiersz = szafa, liczba słupów i opraw,
+  moc i charakterystyka opraw. Liczone są tylko słupy istniejące.
+
+## Import latarni z GESUT
+
+Latarnie z ewidencji geodezyjnej miasta trafiają do systemu jako słupy (bez obwodu i numeru, do uzupełnienia).
+Ponowny import dodaje tylko nowe, niczego nie kasuje, a słup dodany ręcznie do 20 m od latarni łączy się z nią.

@@ -124,5 +124,9 @@ export const api = {
 
   deleteCabinet: (id: string) => request<void>(`/cabinets/${id}`, { method: 'DELETE', auth: 'admin' }),
 
+  docs: () => request<{ slug: string; title: string }[]>('/docs', { auth: 'admin' }),
+
+  doc: (slug: string) => request<{ slug: string; title: string; markdown: string }>(`/docs/${slug}`, { auth: 'admin' }),
+
   scans: (limit = 100) => request<ScanRow[]>(`/scans?limit=${limit}`, { auth: 'admin' }),
 };

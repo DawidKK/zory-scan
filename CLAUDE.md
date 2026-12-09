@@ -41,3 +41,4 @@ cd backend && npm run db:seed -- --reset   # dane pokazowe (fikcyjna sieć w Żo
 - Lokalna baza (`backend/local.db`) i produkcyjna (Turso) to **osobne bazy**. Nie uruchamiaj niczego na produkcji
   bez wyraźnej zgody. Eksperymenty na kopii `local.db` (np. w katalogu tymczasowym), nie na oryginale.
 - Po zmianie logiki biznesowej **zaktualizuj docs/PROJEKT.md** (reguły, model, decyzje z datą, historia zmian).
+  Nowa lub zmieniona funkcja widoczna dla użytkownika: popraw też `backend/dokumentacja/*.md` (zakładka „Dokumentacja” w adminie).
