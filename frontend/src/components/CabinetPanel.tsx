@@ -7,6 +7,8 @@ import { cabinetLabel, circuitColor, circuitStats, formatPower, fuseOverload, OP
 import { useNetwork } from '../lib/queries';
 import type { Cabinet, CabinetInput, Operation, Ownership } from '../lib/types';
 import type { Coords } from './PointPanel';
+import { Photo } from './Photo';
+import type { PreparedPhoto } from '../lib/image';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
 import { Section, useOpenSections } from './Fold';
@@ -103,17 +105,27 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(buildInput()));
   const dirty = !!cabinet && JSON.stringify(buildInput()) !== savedJson;
 
+  /** Zdjęcie wybrane przy tworzeniu szafy; wysyłamy je po zapisie, gdy szafa ma już id. */
+  const [stagedPhoto, setStagedPhoto] = useState<PreparedPhoto | null>(null);
+
   const save = useMutation({
     mutationFn: async () => {
       const input = buildInput();
       const saved = await (cabinet ? api.updateCabinet(cabinet.id, input) : api.createCabinet(input));
       setSavedJson(JSON.stringify(input));
-      return saved;
+      const photoFailed =
+        !cabinet &&
+        !!stagedPhoto &&
+        !(await api.uploadPhoto('cabinets', saved.id, stagedPhoto.full, stagedPhoto.thumb).catch(() => null));
+      return { saved, photoFailed };
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ saved, photoFailed }) => {
       qc.invalidateQueries({ queryKey: ['cabinets'] });
       qc.invalidateQueries({ queryKey: ['points'] });
-      toast(cabinet ? 'Zapisano szafę' : `Dodano ${cabinetLabel(saved)}`);
+      // Szafa jest zapisana także wtedy, gdy zdjęcie nie doszło (np. słaby zasięg).
+      if (photoFailed)
+        toast(`Dodano ${cabinetLabel(saved)}, ale nie udało się wysłać zdjęcia. Dodaj je ponownie ołówkiem.`, 'red');
+      else toast(cabinet ? 'Zapisano szafę' : `Dodano ${cabinetLabel(saved)}`);
       onSaved?.(saved);
     },
     onError: (err) => setError(err.message),
@@ -182,6 +194,11 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
 
       <form className="panel-form" onSubmit={submit}>
         <div className="panel-body">
+          {cabinet ? (
+            <Photo owner="cabinets" item={cabinet} />
+          ) : (
+            <Photo owner="cabinets" item={null} staged={stagedPhoto} onStage={setStagedPhoto} />
+          )}
           {/* ---------- Karta szafy: najważniejsze w jednym rzucie oka ---------- */}
           <div className="pole-card">
             <div className={cabinet?.address && !moved ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>

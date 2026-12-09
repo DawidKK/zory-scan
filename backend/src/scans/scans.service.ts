@@ -3,10 +3,14 @@ import { asc, desc, eq } from 'drizzle-orm';
 import { DB, Database } from '../db/db.module';
 import { cabinets, circuits, fixtures, points, scans } from '../db/schema';
 import { poleLabel } from '../network/label';
+import { PhotosService } from '../storage/photos.service';
 
 @Injectable()
 export class ScansService {
-  constructor(@Inject(DB) private readonly db: Database) {}
+  constructor(
+    @Inject(DB) private readonly db: Database,
+    private readonly photos: PhotosService,
+  ) {}
 
   /** Zapisuje skan i zwraca dane słupa do pokazania użytkownikowi. */
   async scan(pointId: string, meta: { userAgent?: string; lat?: number; lng?: number }) {
@@ -19,7 +23,7 @@ export class ScansService {
     if (!row) throw new NotFoundException('Nieznany kod QR');
     const { point, circuit, cabinet } = row;
 
-    const [, fx] = await Promise.all([
+    const [, fx, photo] = await Promise.all([
       this.db.insert(scans).values({
         pointId,
         userAgent: meta.userAgent?.slice(0, 500),
@@ -27,6 +31,8 @@ export class ScansService {
         lng: meta.lng,
       }),
       this.db.select().from(fixtures).where(eq(fixtures.pointId, pointId)).orderBy(asc(fixtures.position)),
+      // Skan w terenie ma działać także wtedy, gdy R2 nie odpowiada: wtedy po prostu bez zdjęcia.
+      this.photos.urls(point.photoKey).catch(() => ({ url: null, thumbUrl: null })),
     ]);
 
     return {
@@ -42,6 +48,7 @@ export class ScansService {
       inventoryId: point.inventoryId,
       status: point.status,
       fixtures: fx.map((f) => ({ suffix: f.suffix, phase: f.phase, powerW: f.powerW, type: f.type, model: f.model })),
+      photo,
     };
   }
 

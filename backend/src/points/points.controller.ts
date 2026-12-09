@@ -1,5 +1,6 @@
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
 import { Roles } from '../auth/roles.decorator';
+import { SetPhotoDto } from '../storage/photos.dto';
 import { BulkUpdatePointsDto, CreatePointDto, UpdatePointDto } from './points.dto';
 import { PointsService } from './points.service';
 
@@ -32,6 +33,23 @@ export class PointsController {
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdatePointDto) {
     return this.points.update(id, dto);
+  }
+
+  /** Krok 1: link do wysłania zdjęcia prosto do R2. */
+  @Post(':id/photo-upload')
+  photoUpload(@Param('id', ParseUUIDPipe) id: string) {
+    return this.points.photoUpload(id);
+  }
+
+  /** Krok 2: po wysłaniu pliku podpinamy go pod słup (poprzednie zdjęcie jest usuwane). */
+  @Put(':id/photo')
+  setPhoto(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetPhotoDto) {
+    return this.points.setPhoto(id, dto.key);
+  }
+
+  @Get(':id/photo')
+  photo(@Param('id', ParseUUIDPipe) id: string) {
+    return this.points.photo(id);
   }
 
   @Delete(':id')

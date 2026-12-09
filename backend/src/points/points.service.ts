@@ -11,6 +11,7 @@ import { and, asc, count, eq, getTableColumns, inArray, isNull, max, ne, sql } f
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
 import { DB, Database } from '../db/db.module';
 import { circuits, fixtures, points, scans, type Fixture } from '../db/schema';
+import { PhotosService } from '../storage/photos.service';
 import { GeocodeService } from './geocode.service';
 import { BulkUpdatePointsDto, CreatePointDto, FixtureInputDto, UpdatePointDto } from './points.dto';
 
@@ -36,6 +37,7 @@ export class PointsService implements OnApplicationBootstrap {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly geocode: GeocodeService,
+    private readonly photos: PhotosService,
   ) {}
 
   async list() {
@@ -149,6 +151,23 @@ export class PointsService implements OnApplicationBootstrap {
 
     if (fixtureList) await this.replaceFixtures(id, fixtureList);
     return this.get(id);
+  }
+
+  async photoUpload(id: string) {
+    await this.get(id);
+    return this.photos.uploadUrls('points', id);
+  }
+
+  async setPhoto(id: string, key: string) {
+    const current = await this.get(id);
+    await this.photos.verify('points', id, key);
+    await this.db.update(points).set({ photoKey: key, updatedAt: new Date() }).where(eq(points.id, id));
+    if (current.photoKey && current.photoKey !== key) await this.photos.delete(current.photoKey);
+    return { photoKey: key, ...(await this.photos.urls(key)) };
+  }
+
+  async photo(id: string) {
+    return this.photos.urls((await this.get(id)).photoKey);
   }
 
   /**
@@ -332,5 +351,6 @@ export class PointsService implements OnApplicationBootstrap {
       this.db.delete(points).where(eq(points.id, id)).returning({ id: points.id }),
     ]);
     if (deleted.length === 0) throw new NotFoundException('Nie znaleziono słupa');
+    if (current.photoKey) await this.photos.delete(current.photoKey);
   }
 }

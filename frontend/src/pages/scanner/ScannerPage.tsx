@@ -7,6 +7,7 @@ import { clearToken } from '../../lib/auth';
 import { parsePointId } from '../../lib/qr';
 import type { ScanResult } from '../../lib/types';
 import { LogoMark } from '../../components/Logo';
+import { PhotoViewer } from '../../components/Photo';
 import { fixtureTypeText, toRoman } from '../../lib/network';
 
 type State =
@@ -24,6 +25,7 @@ export function ScannerPage() {
   const busyRef = useRef(false);
   const coordsRef = useRef<{ lat: number; lng: number } | undefined>(undefined);
   const [state, setState] = useState<State>({ kind: 'scanning' });
+  const [viewingPhoto, setViewingPhoto] = useState(false);
 
   // Lokalizacja telefonu (opcjonalna) — dołączana do skanu, jeśli użytkownik pozwoli.
   const refreshLocation = useCallback(() => {
@@ -143,6 +145,17 @@ export function ScannerPage() {
             {state.result.status === 'planned' && <span className="badge badge-orange">Projektowany</span>}
             <h1 className="sheet-title tabular">{state.result.label ?? (state.result.name || 'Słup')}</h1>
             {state.result.label && state.result.name && <p className="sheet-subtitle">{state.result.name}</p>}
+            {state.result.photo.thumbUrl && (
+              <button type="button" className="photo-row-open sheet-photo" onClick={() => setViewingPhoto(true)}>
+                <span className="photo-row-thumb">
+                  <img src={state.result.photo.thumbUrl} alt="" />
+                </span>
+                <span className="photo-row-label">Kliknij, aby powiększyć</span>
+              </button>
+            )}
+            {viewingPhoto && state.result.photo.url && (
+              <PhotoViewer url={state.result.photo.url} label="Zdjęcie słupa" fullscreen onClose={() => setViewingPhoto(false)} />
+            )}
             {state.result.label && (
               <dl className="sheet-facts">
                 <div>

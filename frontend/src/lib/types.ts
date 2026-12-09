@@ -65,6 +65,8 @@ export interface Point {
   cableLength: number | null;
   cableType: string | null;
   fixtures: Fixture[];
+  /** Klucz zdjęcia w R2; linki daje api.photo. null = brak zdjęcia. */
+  photoKey: string | null;
   createdAt: string;
   updatedAt: string;
   scanCount: number;
@@ -142,6 +144,8 @@ export interface Cabinet {
   operation: Operation | null;
   connectionPower: string;
   clockType: string;
+  /** Klucz zdjęcia w R2; linki daje api.photo. null = brak zdjęcia. */
+  photoKey: string | null;
   circuits: Circuit[];
   createdAt: string;
   updatedAt: string;
@@ -173,6 +177,8 @@ export interface ScanResult {
   inventoryId: string | null;
   status: PointStatus;
   fixtures: Omit<Fixture, 'id'>[];
+  /** Podpisane linki do zdjęcia słupa (ważne co najmniej dobę); null = brak zdjęcia. */
+  photo: { url: string | null; thumbUrl: string | null };
 }
 
 export interface ScanRow {
@@ -185,3 +191,6 @@ export interface ScanRow {
   pointName: string;
   pointLabel: string | null;
 }
+
+/** Obiekty ze zdjęciem; to zarazem ścieżka w API i klucz listy w React Query. */
+export type PhotoOwner = 'points' | 'cabinets';

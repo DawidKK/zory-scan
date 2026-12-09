@@ -32,6 +32,8 @@ import { useNetwork } from '../lib/queries';
 import type { FixtureInput, FixtureOwnership, Phase, Point, PointInput, PointStatus, PoleType } from '../lib/types';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
+import { Photo } from './Photo';
+import type { PreparedPhoto } from '../lib/image';
 import { Section, useOpenSections } from './Fold';
 
 export interface Coords {
@@ -267,6 +269,9 @@ export function PointPanel({
   const [savedJson, setSavedJson] = useState(() => JSON.stringify(buildInput()));
   const dirty = !!point && (fuseChanged || JSON.stringify(buildInput()) !== savedJson);
 
+  /** Zdjęcie wybrane przy tworzeniu słupa; wysyłamy je po zapisie, gdy słup ma już id. */
+  const [stagedPhoto, setStagedPhoto] = useState<PreparedPhoto | null>(null);
+
   const save = useMutation({
     mutationFn: async () => {
       // Zabezpieczenie zapisujemy w obwodzie (wspólne dla wszystkich jego słupów).
@@ -274,12 +279,16 @@ export function PointPanel({
       const input = buildInput();
       const saved = await (point ? api.updatePoint(point.id, input) : api.createPoint(input));
       setSavedJson(JSON.stringify(input));
-      return saved;
+      const photoFailed =
+        !point && !!stagedPhoto && !(await api.uploadPhoto('points', saved.id, stagedPhoto.full, stagedPhoto.thumb).catch(() => null));
+      return { saved, photoFailed };
     },
-    onSuccess: (saved) => {
+    onSuccess: ({ saved, photoFailed }) => {
       qc.invalidateQueries({ queryKey: ['points'] });
       if (fuseChanged) qc.invalidateQueries({ queryKey: ['cabinets'] });
-      toast(point ? 'Zapisano zmiany' : 'Dodano słup');
+      // Słup jest zapisany także wtedy, gdy zdjęcie nie doszło (np. słaby zasięg).
+      if (photoFailed) toast('Dodano słup, ale nie udało się wysłać zdjęcia. Otwórz słup i dodaj je ponownie.', 'red');
+      else toast(point ? 'Zapisano zmiany' : 'Dodano słup');
       onSaved?.(saved);
     },
     onError: (err) => setError(err.message),
@@ -357,6 +366,11 @@ export function PointPanel({
 
       <form className="panel-form" onSubmit={submit}>
         <div className="panel-body">
+          {point ? (
+            <Photo owner="points" item={point} />
+          ) : (
+            <Photo owner="points" item={null} staged={stagedPhoto} onStage={setStagedPhoto} />
+          )}
           {/* ---------- Karta słupa: najważniejsze w jednym rzucie oka ---------- */}
           <div className="pole-card">
             <div className={point?.address && !moved ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>

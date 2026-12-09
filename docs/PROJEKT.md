@@ -139,7 +139,8 @@ Na mapie kable to **proste odcinki** między słupami (bez rzeczywistego przebie
 
 ```
 cabinets (SOU)   id, number (unikalny, tekst np. "84"), name, lat, lng, address, notes,
-                 ownership? (city|foreign), operation? (own|foreign), connection_power, clock_type
+                 ownership? (city|foreign), operation? (own|foreign), connection_power, clock_type,
+                 photo_key? (zdjęcie w R2: cabinets/<id>/<uuid>.jpg)
 circuits         id, cabinet_id, number (int, unikalny w szafie), description, fuse_a? (zabezpieczenie, A),
                  cable_type? (kabel obwodu, dziedziczony przez słupy)
 points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, content (treść po skanie),
@@ -147,7 +148,8 @@ points (słup)    id, name (opis/lokalizacja, opcjonalny), lat, lng, address, co
                  status (existing|planned), cable_length?, cable_type?,
                  pole_type? (aluminum|steel|concrete|other), pole_type_other (opis tylko dla other), height? (m),
                  arm_length? (m), arm_height? (m), arm_type? (wysięgnik),
-                 source? (np. gesut_wms), source_id? (unikalny; null = słup dodany ręcznie)
+                 source? (np. gesut_wms), source_id? (unikalny; null = słup dodany ręcznie),
+                 photo_key? (zdjęcie w R2: points/<id>/<uuid>.jpg)
 fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type? (led|sodium|other),
                  model (opis tylko dla other), mount_height? (m; null = słup + wysięgnik),
                  ownership? (gmina|tnt|foreign), color_temp_k?, lumens?, manufacturer?,
@@ -157,6 +159,22 @@ scans            id, point_id, scanned_at, user_agent, lat?, lng?
 
 Tabela słupów historycznie nazywa się `points` (projekt zaczynał jako „punkty z QR”). W UI mówimy „słup”.
 Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo zmienił położenie.
+
+**Zdjęcia** leżą w Cloudflare R2 (prywatny bucket, jurysdykcja EU; osobny bucket na produkcję, staging i dev).
+Słup i szafa mają po jednym zdjęciu, w jednym buckecie (folder `points/` albo `cabinets/`), zapisanym w dwóch plikach: całe zdjęcie (`<uuid>.jpg`, dłuższy bok max 2048 px) i miniatura
+(`<uuid>_thumb.jpg`, max 480 px), czyli dowolny prostokąt zaznaczony przez użytkownika po wyborze pliku
+(`react-image-crop`). Przyjmujemy JPG, PNG, WebP i HEIC (iPhone) do 25 MB. Przeglądarka zapisuje oba pliki jako JPEG
+(jakość 0,82, bez EXIF) i wysyła prosto do R2 przez podpisane linki (`POST /points|cabinets/:id/photo-upload`), potem
+`PUT …/:id/photo` sprawdza oba pliki w R2 (JPEG, do 4 MB) i zapisuje klucz całego zdjęcia. Poprzednie zdjęcie
+i zdjęcie usuwanego słupa lub szafy są kasowane z R2. Podgląd: `GET …/:id/photo` zwraca linki do obu plików, podpisane
+od północy UTC (te same przez dobę, więc działa cache przeglądarki).
+W panelu słupa i szafy: miniatura, „Kliknij, aby powiększyć” (okno z całym zdjęciem) i ołówek do zmiany.
+W skanerze: wynik skanu (`POST /scans`) zawiera linki do zdjęcia słupa; miniatura po kliknięciu otwiera zdjęcie na cały
+ekran. Gdy R2 nie odpowiada, skan działa dalej, tylko bez zdjęcia.
+Przy tworzeniu słupa lub szafy zdjęcie czeka w przeglądarce i wysyła się zaraz po zapisie (klucz w R2 wymaga id).
+Anulowanie formularza niczego nie wysyła. Jeśli zapis się uda, a zdjęcie nie, obiekt zostaje zapisany, a komunikat
+prosi o ponowne dodanie zdjęcia.
+Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`; bez nich zdjęcia zwracają 503, reszta działa.
 
 ## 6. Interfejs (najważniejsze zachowania)
 
@@ -250,6 +268,7 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 | 2026-12-01 | Eksport zestawienia: wiersz = szafa, tylko słupy istniejące, generowany w przeglądarce | format z ewidencji urzędu; front ma już całą sieć, więc bez endpointu; `.xlsx` zamiast starego `.xls` |
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
 | 2026-12-07 | Wysokość zawieszenia oprawy: `null` = suma słupa i wysięgnika liczona w UI, zapisujemy tylko ręczne wyjątki | po poprawce wysokości słupa lub wysięgnika oprawy nie mają nieaktualnych kopii sumy; wyjątki są rzadkie |
+| 2026-12-09 | Zdjęcia w Cloudflare R2, upload z przeglądarki przez podpisany link, jedno zdjęcie na słup i szafę (`photo_key`); jeden bucket, folder na rodzaj obiektu | darmowy transfer i 10 GB za darmo; plik nie przechodzi przez backend (512 MB RAM); kolumna zamiast tabeli, bo na razie tylko podmiana zdjęcia; osobny bucket na szafy dałby tylko więcej tokenów i konfiguracji przy tych samych zasadach dostępu |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
@@ -270,6 +289,8 @@ Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo z
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-09:** słup i szafa: zdjęcie (całe + miniatura z zaznaczonego fragmentu) na górze panelu, podgląd w oknie, ołówek zmienia zdjęcie, zdjęcie można wybrać już przy tworzeniu; skaner pokazuje miniaturę i zdjęcie na cały ekran; pliki w Cloudflare R2.
 
 - **2026-12-07:** oprawa: typ soczewki (tekst).
 

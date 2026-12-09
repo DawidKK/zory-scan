@@ -3,6 +3,7 @@ import { and, asc, eq, inArray, ne } from 'drizzle-orm';
 import { DB, Database } from '../db/db.module';
 import { cabinets, circuits, points } from '../db/schema';
 import { GeocodeService } from '../points/geocode.service';
+import { PhotosService } from '../storage/photos.service';
 import { CircuitInputDto, CreateCabinetDto, UpdateCabinetDto, UpdateCircuitDto } from './cabinets.dto';
 
 @Injectable()
@@ -10,6 +11,7 @@ export class CabinetsService {
   constructor(
     @Inject(DB) private readonly db: Database,
     private readonly geocode: GeocodeService,
+    private readonly photos: PhotosService,
   ) {}
 
   async list() {
@@ -93,6 +95,24 @@ export class CabinetsService {
       this.db.delete(circuits).where(eq(circuits.cabinetId, id)),
       this.db.delete(cabinets).where(eq(cabinets.id, id)),
     ]);
+    if (cabinet.photoKey) await this.photos.delete(cabinet.photoKey);
+  }
+
+  async photoUpload(id: string) {
+    await this.get(id);
+    return this.photos.uploadUrls('cabinets', id);
+  }
+
+  async setPhoto(id: string, key: string) {
+    const current = await this.get(id);
+    await this.photos.verify('cabinets', id, key);
+    await this.db.update(cabinets).set({ photoKey: key, updatedAt: new Date() }).where(eq(cabinets.id, id));
+    if (current.photoKey && current.photoKey !== key) await this.photos.delete(current.photoKey);
+    return { photoKey: key, ...(await this.photos.urls(key)) };
+  }
+
+  async photo(id: string) {
+    return this.photos.urls((await this.get(id)).photoKey);
   }
 
   /** Zmiana pojedynczego obwodu (np. zabezpieczenia z formularza słupa) bez wysyłania całej szafy. */

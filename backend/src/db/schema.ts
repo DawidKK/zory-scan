@@ -38,6 +38,8 @@ export const cabinets = sqliteTable('cabinets', {
   connectionPower: text('connection_power').notNull().default(''),
   /** Typ zegara sterującego (np. "astronomiczny"). */
   clockType: text('clock_type').notNull().default(''),
+  /** Klucz zdjęcia szafy w R2 (np. "cabinets/<id>/<uuid>.jpg"). null = brak zdjęcia. */
+  photoKey: text('photo_key'),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });
@@ -105,6 +107,8 @@ export const points = sqliteTable(
     source: text('source'),
     /** Identyfikator latarni w źródle; po nim import rozpoznaje słupy już dodane. */
     sourceId: text('source_id'),
+    /** Klucz zdjęcia słupa w R2 (np. "points/<id>/<uuid>.jpg"). null = brak zdjęcia. */
+    photoKey: text('photo_key'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

@@ -24,6 +24,13 @@ export const config = {
       password: env('ADMIN_PASSWORD', 'admin'),
     },
   },
+  /** Zdjęcia w Cloudflare R2. Bez tych zmiennych zdjęcia są wyłączone (API zwraca 503), reszta działa. */
+  r2: {
+    endpoint: process.env.R2_ENDPOINT?.replace(/\/$/, '') ?? '',
+    accessKeyId: process.env.R2_ACCESS_KEY_ID ?? '',
+    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY ?? '',
+    bucket: process.env.R2_BUCKET ?? '',
+  },
   corsOrigins: (process.env.CORS_ORIGIN ?? 'http://localhost:5173')
     .split(',')
     .map((o) => o.trim())
