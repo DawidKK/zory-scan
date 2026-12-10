@@ -39,7 +39,7 @@ Kilka słupów naraz: zaznacz je (patrz „Edycja wielu słupów”) i kliknij *
 
 - Na górze **zdjęcie** (miniatura, kliknięcie powiększa) i **karta słupa**: oznaczenie, stan, adres, oprawy, fazy,
   zabezpieczenie z ostrzeżeniem, skany.
-- Niżej zwijane sekcje: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Przeglądarka pamięta, które są rozwinięte.
+- Niżej zwijane sekcje: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Po otwarciu słupa wszystkie są zwinięte (nowy słup: Zasilanie i Oprawy rozwinięte).
 - **„Wskaż”** przy słupie poprzedzającym: kliknij słup na mapie, a formularz ustawi też szafę i obwód.
 - Pasek „Zapisz” na dole pokazuje „niezapisane”, gdy coś zmieniono.
 

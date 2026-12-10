@@ -215,8 +215,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   bez zdjęć i QR, jedna karta na stronę A4, te same sekcje co karta (`PointSpec`, `CabinetSpec`). Limit **150 kart**
   naraz (tylko UI, eksport nie dotyka API). Kolejność wydruku wg oznaczenia słupa.
 - **Panel słupa (edycja):** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
-  skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Domyślnie
-  rozwinięte są Oprawy; przeglądarka pamięta, co użytkownik rozwija (nowy słup: Zasilanie + Oprawy). Pasek „Zapisz”
+  skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Przy każdym
+  otwarciu słupa wszystkie zwinięte, bez pamiętania między słupami (nowy słup: Zasilanie + Oprawy; szafa tak samo, nowa: Szafa + Obwody). Pasek „Zapisz”
   jest przyklejony na dole i pokazuje „niezapisane”, gdy coś zmieniono.
 - **Panel szafy:** ten sam układ. Karta: adres, kafelki Obwody (z ostrzeżeniem o przeciążeniu), Słupy (i oprawy),
   Moc opraw (i moc przyłączeniowa), linia: własność, eksploatacja, zegar. Sekcje: Szafa, Obwody (domyślnie rozwinięte),
@@ -304,6 +304,7 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 
 ## 10. Historia zmian
 
+- **2026-12-10:** formularz słupa i szafy: sekcje zwinięte przy każdym otwarciu, bez zapamiętywania w przeglądarce.
 - **2026-12-10:** formularz słupa i szafy: jedno pole w wierszu (też w oprawach i obwodach, każda jako osobny blok), spójnie z kartą.
 - **2026-12-10:** karta słupa i szafy: sekcje zwinięte na start, jak w formularzu.
 - **2026-12-10:** wydruk / PDF karty słupa i szafy, także wielu zaznaczonych słupów (max 150), czarno-biały, jedna karta na stronę.

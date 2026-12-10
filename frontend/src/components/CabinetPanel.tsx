@@ -202,7 +202,7 @@ function CabinetForm({
     if (value !== '' && Number.isFinite(n)) onCoordsChange({ ...coords, [key]: n });
   }
 
-  const sections = useOpenSections('zs_cabinet_sections', cabinet ? ['circuits'] : ['cabinet', 'circuits'], !cabinet);
+  const sections = useOpenSections(cabinet ? [] : ['cabinet', 'circuits']);
   // Statystyki zapisanych obwodów; zabezpieczenie z formularza, więc ostrzeżenie reaguje od razu.
   const rows = circuits.map((c) => {
     const stats = c.id ? circuitStats(c.id, idx) : null;

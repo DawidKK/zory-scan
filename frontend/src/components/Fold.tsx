@@ -2,31 +2,12 @@ import { useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 
 /**
- * Rozwinięte sekcje panelu. Przy edycji pamiętane w przeglądarce pod `storageKey`;
- * przy tworzeniu (`fresh`) zawsze `initial` i bez zapisu, bo nowy obiekt ma otwarte to, co trzeba wypełnić.
+ * Rozwinięte sekcje panelu. Bez pamiętania: każde otwarcie słupa / szafy zaczyna od `initial`
+ * (edycja i karta: wszystko zwinięte, nowy obiekt: to, co trzeba wypełnić).
  */
-export function useOpenSections(storageKey: string, initial: string[], fresh: boolean) {
-  const [open, setOpen] = useState<string[]>(() => {
-    if (fresh) return initial;
-    try {
-      const raw = localStorage.getItem(storageKey);
-      return raw ? (JSON.parse(raw) as string[]) : initial;
-    } catch {
-      return initial;
-    }
-  });
-  const toggle = (id: string) =>
-    setOpen((list) => {
-      const next = list.includes(id) ? list.filter((x) => x !== id) : [...list, id];
-      if (!fresh) {
-        try {
-          localStorage.setItem(storageKey, JSON.stringify(next));
-        } catch {
-          /* ignore */
-        }
-      }
-      return next;
-    });
+export function useOpenSections(initial: string[] = []) {
+  const [open, setOpen] = useState(initial);
+  const toggle = (id: string) => setOpen((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));
   return { open, toggle };
 }
 

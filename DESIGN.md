@@ -60,7 +60,7 @@ Tła subtelne (badge, zaznaczenia) — kolor brandu z niską przezroczystością
 | `--bg-hover` | `#EFEFF0` | hover wiersza / elementu |
 | `--bg-active` | `#E8E8EA` | zaznaczony element |
 | `--border` | `#E6E6E8` | obramowania standardowe |
-| `--border-strong` | `#D4D4D8` | inputy, separatory akcentowane |
+| `--border-strong` | `#D4D4D8` | przyciski secondary, separatory akcentowane |
 | `--text` | `#1B1B1F` | tekst podstawowy |
 | `--text-secondary` | `#5C5C66` | tekst pomocniczy |
 | `--text-tertiary` | `#8B8B94` | placeholdery, metadane, ikony |
@@ -146,7 +146,7 @@ Overlay modala: `rgb(0 0 0 / 0.4)` (light), `rgb(0 0 0 / 0.6)` (dark). Bez blura
 - **Danger:** jak secondary, tekst `--brand-red-text`; potwierdzenie w modalu z primary-red.
 
 ### Inputy / textarea / select
-- Tło `--bg-elevated`, border `--border-strong`, radius 6px.
+- Tło `--bg-elevated`, border `--brand-teal-text` (jak ikony w sidebarze, żeby pola odróżniały się od tła), radius 6px.
 - Focus: border `--brand-teal-text` + ring `0 0 0 3px var(--brand-teal-soft)`.
 - Label nad polem, `--text-sm`, `--text-secondary`.
 

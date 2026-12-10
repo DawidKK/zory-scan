@@ -1859,8 +1859,9 @@ button.tree-row {
   align-items: center;
   gap: 6px;
   min-width: 0;
-  font-size: 12px;
-  color: var(--text-tertiary);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary); /* jak .label zwykłych pól */
 }
 .radios {
   display: flex;
@@ -1872,6 +1873,7 @@ button.tree-row {
   align-items: center;
   gap: 5px;
   font-size: 13px;
+  font-weight: 400;
   color: var(--text);
   cursor: pointer;
 }

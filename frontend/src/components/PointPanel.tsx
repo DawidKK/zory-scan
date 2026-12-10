@@ -364,7 +364,7 @@ function PointForm({
       ),
     [allPoints],
   );
-  const sections = useOpenSections('zs_point_sections', point ? ['fixtures'] : ['power', 'fixtures'], !point);
+  const sections = useOpenSections(point ? [] : ['power', 'fixtures']);
   const fx = fixtureSummary(fixtures);
   const phasesText = fixtures.some((f) => f.phase) ? fixtures.map((f) => f.phase ?? '—').join(' · ') : '—';
   const powerSummary = circuit

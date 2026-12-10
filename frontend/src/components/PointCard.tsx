@@ -37,7 +37,7 @@ interface Props {
 /** Karta słupa: wszystkie dane do przeczytania, bez pól formularza. Edycja przyciskiem „Edytuj”. */
 export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
   const { idx } = useNetwork();
-  const sections = useOpenSections('zs_point_card_sections', [], true); // zawsze start ze zwiniętymi, bez pamiętania
+  const sections = useOpenSections();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();

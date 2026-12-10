@@ -31,7 +31,7 @@ interface Props {
 /** Karta szafy: wszystkie dane do przeczytania, bez pól formularza. Edycja przyciskiem „Edytuj”. */
 export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectCircuit }: Props) {
   const { idx } = useNetwork();
-  const sections = useOpenSections('zs_cabinet_card_sections', [], true); // zawsze start ze zwiniętymi, bez pamiętania
+  const sections = useOpenSections();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
