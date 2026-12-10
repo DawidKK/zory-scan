@@ -25,6 +25,7 @@ import type { Point } from '../lib/types';
 import { Photo } from './Photo';
 import { PrintButton } from './PrintButton';
 import { useOpenSections } from './Fold';
+import { HistorySection } from './History';
 import { SpecFold, SpecList, SpecRow, withUnit, type OpenSections } from './Spec';
 
 interface Props {
@@ -98,6 +99,7 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
           </div>
 
           <PointSpec point={point} onSelectPoint={onSelectPoint} sections={sections} />
+          <HistorySection owner="points" id={point.id} updatedAt={point.updatedAt} sections={sections} />
         </div>
       </div>
 

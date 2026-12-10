@@ -1,0 +1,1 @@
+CREATE INDEX `points_updated_at_idx` ON `points` (`updated_at`);

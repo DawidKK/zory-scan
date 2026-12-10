@@ -15,7 +15,10 @@ import {
   circuitLabel,
   descendants,
   feedOrigin,
+  lacks,
   matchesCabinet,
+  MISSING_GROUPS,
+  type MissingGroup,
   matchesPoint,
   pathBetween,
   pathFromCabinet,
@@ -215,6 +218,14 @@ export function MapPage() {
   const [showLines, setShowLines] = usePref<boolean>('zs_map_lines', true);
   const [showLabels, setShowLabels] = usePref<boolean>('zs_map_labels', true);
   const [alwaysPoles, setAlwaysPoles] = usePref<boolean>('zs_map_poles', false);
+  /** Filtr braków danych: zaznaczone grupy po przecinku (usePref trzyma tekst). */
+  const [missingPref, setMissingPref] = usePref<string>('zs_map_missing', '');
+  const missing = useMemo(
+    () => missingPref.split(',').filter((g): g is MissingGroup => MISSING_GROUPS.some((m) => m.value === g)),
+    [missingPref],
+  );
+  const toggleMissing = (g: MissingGroup) =>
+    setMissingPref((missing.includes(g) ? missing.filter((x) => x !== g) : [...missing, g]).join(','));
   /** Szafa, której słupy widać, gdy „Słupy zawsze widoczne” jest wyłączone. Zostaje po zamknięciu panelu. */
   const [activeCabinetId, setActiveCabinetId] = useState<string | null>(null);
   const [scope, setScope] = usePref<string>('zs_map_scope', 'all');
@@ -293,7 +304,25 @@ export function MapPage() {
 
   // Widoczne słupy: filtr zakresu, a przy „Cała sieć” bez „Słupy zawsze widoczne”: słupy aktywnej szafy,
   // zaznaczony słup i wyniki wyszukiwania.
+  // Słupy w wybranym zakresie (cała sieć / szafa / nieprzypisane), bez reszty filtrów.
+  const scopePoints = useMemo(
+    () =>
+      activeScope === 'unassigned'
+        ? idx.unassigned
+        : activeScope === 'all'
+          ? points
+          : points.filter((p) => cabinetOf(p.circuitId) === activeScope),
+    [activeScope, points, idx, cabinetOf],
+  );
+  const missingCounts = useMemo(
+    () => Object.fromEntries(MISSING_GROUPS.map((g) => [g.value, scopePoints.filter((p) => lacks(p, g.value)).length])),
+    [scopePoints],
+  );
+
   const visiblePoints = useMemo(() => {
+    // Braki danych: wszystkie słupy zakresu z brakami (też przy wyłączonym „Słupy zawsze widoczne”), plus zaznaczone.
+    if (missing.length)
+      return scopePoints.filter((p) => p.id === selectedId || multi?.has(p.id) || missing.some((g) => lacks(p, g)));
     if (activeScope === 'unassigned') return idx.unassigned;
     if (activeScope !== 'all') return points.filter((p) => cabinetOf(p.circuitId) === activeScope);
     if (alwaysPoles) return points;
@@ -304,7 +333,7 @@ export function MapPage() {
         found?.points.has(p.id) ||
         multi?.has(p.id),
     );
-  }, [activeScope, alwaysPoles, points, idx, cabinetOf, selectedId, activeCabinetId, found, multi]);
+  }, [missing, scopePoints, activeScope, alwaysPoles, points, idx, cabinetOf, selectedId, activeCabinetId, found, multi]);
 
   const isHighlighted = (p: Point) =>
     !highlight ||
@@ -603,6 +632,16 @@ export function MapPage() {
         Heatmapa skanów
         <span className="map-filter-meta tabular">{totalScans}</span>
       </label>
+      <div className="map-filter-group" role="group" aria-label="Braki danych">
+        <span className="map-filter-group-title">Braki danych</span>
+        {MISSING_GROUPS.map((g) => (
+          <label key={g.value} className="map-filter" title={`Słupy: ${g.hint}`}>
+            <input type="checkbox" checked={missing.includes(g.value)} onChange={() => toggleMissing(g.value)} />
+            {g.label}
+            <span className="map-filter-meta tabular">{missingCounts[g.value]}</span>
+          </label>
+        ))}
+      </div>
     </>
   );
 

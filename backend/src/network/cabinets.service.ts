@@ -1,8 +1,11 @@
 import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, inArray, ne } from 'drizzle-orm';
+import type { Role } from '../auth/roles.decorator';
 import { DB, Database } from '../db/db.module';
 import { cabinets, circuits, points } from '../db/schema';
 import { GeocodeService } from '../points/geocode.service';
+import { ChangesService, diffCabinet } from '../history/changes.service';
+import { toRoman } from './label';
 import { PhotosService } from '../storage/photos.service';
 import { CircuitInputDto, CreateCabinetDto, UpdateCabinetDto, UpdateCircuitDto } from './cabinets.dto';
 
@@ -12,6 +15,7 @@ export class CabinetsService {
     @Inject(DB) private readonly db: Database,
     private readonly geocode: GeocodeService,
     private readonly photos: PhotosService,
+    private readonly changes: ChangesService,
   ) {}
 
   async list() {
@@ -29,7 +33,11 @@ export class CabinetsService {
     return { ...cabinet, circuits: circs };
   }
 
-  async create(dto: CreateCabinetDto) {
+  history(id: string) {
+    return this.changes.history('cabinet', id);
+  }
+
+  async create(dto: CreateCabinetDto, role: Role) {
     const number = dto.number.trim();
     await this.assertNumberFree(number);
     const list = dto.circuits ?? [{ number: 1 }];
@@ -53,10 +61,11 @@ export class CabinetsService {
           })),
         );
     }
+    await this.changes.log({ entityType: 'cabinet', entityId: cabinet.id, action: 'create', role });
     return this.get(cabinet.id);
   }
 
-  async update(id: string, dto: UpdateCabinetDto) {
+  async update(id: string, dto: UpdateCabinetDto, role: Role) {
     const current = await this.get(id);
     const number = dto.number?.trim();
     if (number && number !== current.number) await this.assertNumberFree(number, id);
@@ -83,18 +92,24 @@ export class CabinetsService {
       .where(eq(cabinets.id, id));
 
     if (circuitList) await this.syncCircuits(id, current.circuits.map((c) => c.id), circuitList);
-    return this.get(id);
+    const after = await this.get(id);
+    await this.changes.log({ entityType: 'cabinet', entityId: id, action: 'update', role, diff: diffCabinet(current, after) });
+    return after;
   }
 
-  async remove(id: string) {
+  async remove(id: string, role: Role) {
     const cabinet = await this.get(id);
     const circuitIds = cabinet.circuits.map((c) => c.id);
     // FK nie muszą być egzekwowane na każdym połączeniu, więc odpinamy słupy jawnie.
     await this.db.batch([
-      this.db.update(points).set({ circuitId: null, parentId: null }).where(inArray(points.circuitId, circuitIds.length ? circuitIds : [''])),
+      this.db
+        .update(points)
+        .set({ circuitId: null, parentId: null, updatedAt: new Date() })
+        .where(inArray(points.circuitId, circuitIds.length ? circuitIds : [''])),
       this.db.delete(circuits).where(eq(circuits.cabinetId, id)),
       this.db.delete(cabinets).where(eq(cabinets.id, id)),
     ]);
+    await this.changes.log({ entityType: 'cabinet', entityId: id, action: 'delete', role });
     if (cabinet.photoKey) await this.photos.delete(cabinet.photoKey);
   }
 
@@ -103,12 +118,26 @@ export class CabinetsService {
     return this.photos.uploadUrls('cabinets', id);
   }
 
-  async setPhoto(id: string, key: string) {
+  async setPhoto(id: string, key: string, role: Role) {
     const current = await this.get(id);
     await this.photos.verify('cabinets', id, key);
     await this.db.update(cabinets).set({ photoKey: key, updatedAt: new Date() }).where(eq(cabinets.id, id));
     if (current.photoKey && current.photoKey !== key) await this.photos.delete(current.photoKey);
+    await this.logPhoto(id, current.photoKey, key, role);
     return { photoKey: key, ...(await this.photos.urls(key)) };
+  }
+
+  /** Usuwa zdjęcie (plik z R2 i klucz z bazy). Szafa bez zdjęcia → nic nie robi. */
+  async deletePhoto(id: string, role: Role) {
+    const current = await this.get(id);
+    if (!current.photoKey) return;
+    await this.db.update(cabinets).set({ photoKey: null, updatedAt: new Date() }).where(eq(cabinets.id, id));
+    await this.photos.delete(current.photoKey);
+    await this.logPhoto(id, current.photoKey, null, role);
+  }
+
+  private logPhoto(id: string, from: string | null, to: string | null, role: Role) {
+    return this.changes.log({ entityType: 'cabinet', entityId: id, action: 'update', role, diff: [{ field: 'photoKey', from, to }] });
   }
 
   async photo(id: string) {
@@ -116,14 +145,20 @@ export class CabinetsService {
   }
 
   /** Zmiana pojedynczego obwodu (np. zabezpieczenia z formularza słupa) bez wysyłania całej szafy. */
-  async updateCircuit(id: string, dto: UpdateCircuitDto) {
+  async updateCircuit(id: string, dto: UpdateCircuitDto, role: Role) {
     if (dto.fuseA === undefined) throw new BadRequestException('Brak zmian do zapisania');
-    const [updated] = await this.db
-      .update(circuits)
-      .set({ fuseA: dto.fuseA })
-      .where(eq(circuits.id, id))
-      .returning();
-    if (!updated) throw new NotFoundException('Nie znaleziono obwodu');
+    const before = await this.db.query.circuits.findFirst({ where: eq(circuits.id, id) });
+    if (!before) throw new NotFoundException('Nie znaleziono obwodu');
+    const [updated] = await this.db.update(circuits).set({ fuseA: dto.fuseA }).where(eq(circuits.id, id)).returning();
+    // obwód nie ma własnej karty, więc zmiana trafia do historii szafy
+    if (before.fuseA !== updated.fuseA)
+      await this.changes.log({
+        entityType: 'cabinet',
+        entityId: updated.cabinetId,
+        action: 'update',
+        role,
+        diff: [{ field: 'fuseA', group: `Obwód ${toRoman(updated.number)}`, from: before.fuseA, to: updated.fuseA }],
+      });
     return updated;
   }
 
@@ -137,7 +172,10 @@ export class CabinetsService {
 
     if (removed.length) {
       await this.db.batch([
-        this.db.update(points).set({ circuitId: null, parentId: null }).where(inArray(points.circuitId, removed)),
+        this.db
+          .update(points)
+          .set({ circuitId: null, parentId: null, updatedAt: new Date() })
+          .where(inArray(points.circuitId, removed)),
         this.db.delete(circuits).where(inArray(circuits.id, removed)),
       ]);
     }

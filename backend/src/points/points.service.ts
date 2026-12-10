@@ -7,15 +7,22 @@ import {
   NotFoundException,
   OnApplicationBootstrap,
 } from '@nestjs/common';
-import { and, asc, count, eq, getTableColumns, inArray, isNull, max, ne, sql } from 'drizzle-orm';
+import { and, asc, count, eq, getTableColumns, gt, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { SQLiteTable } from 'drizzle-orm/sqlite-core';
+import type { Role } from '../auth/roles.decorator';
 import { DB, Database } from '../db/db.module';
 import { circuits, fixtures, points, scans, type Fixture } from '../db/schema';
+import { ChangesService, diffPoint } from '../history/changes.service';
 import { PhotosService } from '../storage/photos.service';
 import { GeocodeService } from './geocode.service';
 import { BulkUpdatePointsDto, CreatePointDto, FixtureInputDto, UpdatePointDto } from './points.dto';
 
 const emptyToNull = (s: string | null | undefined) => (s == null ? s : s.trim() || null);
+
+/** Zapas na zapisy, które trwały w chwili poprzedniego pobrania; słup pobrany dwa razy niczego nie psuje. */
+const SYNC_OVERLAP_MS = 5_000;
+/** Powyżej tylu id taniej przeczytać całą tabelę niż budować ogromne `IN (...)`. */
+const MAX_IDS_QUERY = 2_000;
 
 /**
  * Cała tabela jednym tekstem JSON: przy 10 tys. słupów odbieranie z Turso każdej komórki osobno
@@ -38,15 +45,24 @@ export class PointsService implements OnApplicationBootstrap {
     @Inject(DB) private readonly db: Database,
     private readonly geocode: GeocodeService,
     private readonly photos: PhotosService,
+    private readonly changes: ChangesService,
   ) {}
 
-  async list() {
+  /** Słupy z oprawami i statystyką skanów; z `ids` tylko te słupy (pobieranie samych zmian). */
+  async list(ids?: string[]) {
+    if (!ids || ids.length <= MAX_IDS_QUERY) return this.load(ids);
+    const wanted = new Set(ids);
+    return (await this.load()).filter((p) => wanted.has(p.id));
+  }
+
+  private async load(ids?: string[]) {
     const [rows, allFixtures, stats] = await Promise.all([
-      readAll(this.db, points),
-      readAll(this.db, fixtures),
+      ids ? this.db.select().from(points).where(inArray(points.id, ids)) : readAll(this.db, points),
+      ids ? this.db.select().from(fixtures).where(inArray(fixtures.pointId, ids)) : readAll(this.db, fixtures),
       this.db
         .select({ pointId: scans.pointId, scanCount: count(), lastScanAt: max(scans.scannedAt) })
         .from(scans)
+        .where(ids ? inArray(scans.pointId, ids) : undefined)
         .groupBy(scans.pointId),
     ]);
     rows.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
@@ -68,6 +84,27 @@ export class PointsService implements OnApplicationBootstrap {
     }));
   }
 
+  /**
+   * Zmiany listy słupów od `since` (ms, czas serwera z poprzedniej odpowiedzi): słupy zmienione lub zeskanowane
+   * i id usuniętych. `since` = 0 → cała lista. Klient odsyła `serverTime` przy następnym pytaniu.
+   */
+  async changesSince(since: number) {
+    const serverTime = Date.now();
+    if (!since) return { serverTime, points: await this.list(), deleted: [] as string[] };
+    const from = new Date(since - SYNC_OVERLAP_MS);
+    const [changed, scanned, deleted] = await Promise.all([
+      this.db.select({ id: points.id }).from(points).where(gt(points.updatedAt, from)),
+      this.db.selectDistinct({ id: scans.pointId }).from(scans).where(gt(scans.scannedAt, from)),
+      this.changes.deletedSince('point', from),
+    ]);
+    const ids = [...new Set([...changed, ...scanned].map((r) => r.id))];
+    return { serverTime, points: ids.length ? await this.list(ids) : [], deleted };
+  }
+
+  history(id: string) {
+    return this.changes.history('point', id);
+  }
+
   async get(id: string) {
     const point = await this.db.query.points.findFirst({ where: eq(points.id, id) });
     if (!point) throw new NotFoundException('Nie znaleziono słupa');
@@ -75,7 +112,7 @@ export class PointsService implements OnApplicationBootstrap {
     return { ...point, fixtures: fx };
   }
 
-  async create(dto: CreatePointDto) {
+  async create(dto: CreatePointDto, role: Role) {
     const network = await this.resolveNetwork(null, {
       circuitId: dto.circuitId ?? null,
       parentId: dto.parentId ?? null,
@@ -105,10 +142,11 @@ export class PointsService implements OnApplicationBootstrap {
       })
       .returning();
     if (dto.fixtures) await this.replaceFixtures(point.id, dto.fixtures);
+    await this.changes.log({ entityType: 'point', entityId: point.id, action: 'create', role });
     return this.get(point.id);
   }
 
-  async update(id: string, dto: UpdatePointDto) {
+  async update(id: string, dto: UpdatePointDto, role: Role) {
     const current = await this.get(id);
     const moved =
       (dto.lat !== undefined && dto.lat !== current.lat) || (dto.lng !== undefined && dto.lng !== current.lng);
@@ -150,7 +188,9 @@ export class PointsService implements OnApplicationBootstrap {
       .where(eq(points.id, id));
 
     if (fixtureList) await this.replaceFixtures(id, fixtureList);
-    return this.get(id);
+    const after = await this.get(id);
+    await this.changes.log({ entityType: 'point', entityId: id, action: 'update', role, diff: diffPoint(current, after) });
+    return after;
   }
 
   async photoUpload(id: string) {
@@ -158,12 +198,26 @@ export class PointsService implements OnApplicationBootstrap {
     return this.photos.uploadUrls('points', id);
   }
 
-  async setPhoto(id: string, key: string) {
+  async setPhoto(id: string, key: string, role: Role) {
     const current = await this.get(id);
     await this.photos.verify('points', id, key);
     await this.db.update(points).set({ photoKey: key, updatedAt: new Date() }).where(eq(points.id, id));
     if (current.photoKey && current.photoKey !== key) await this.photos.delete(current.photoKey);
+    await this.logPhoto(id, current.photoKey, key, role);
     return { photoKey: key, ...(await this.photos.urls(key)) };
+  }
+
+  /** Usuwa zdjęcie (plik z R2 i klucz z bazy). Słup bez zdjęcia → nic nie robi. */
+  async deletePhoto(id: string, role: Role) {
+    const current = await this.get(id);
+    if (!current.photoKey) return;
+    await this.db.update(points).set({ photoKey: null, updatedAt: new Date() }).where(eq(points.id, id));
+    await this.photos.delete(current.photoKey);
+    await this.logPhoto(id, current.photoKey, null, role);
+  }
+
+  private logPhoto(id: string, from: string | null, to: string | null, role: Role) {
+    return this.changes.log({ entityType: 'point', entityId: id, action: 'update', role, diff: [{ field: 'photoKey', from, to }] });
   }
 
   async photo(id: string) {
@@ -174,10 +228,10 @@ export class PointsService implements OnApplicationBootstrap {
    * Wspólna edycja wielu słupów w jednej transakcji. Zmienia tylko podane pola; parametry oprawy trafiają
    * do wszystkich opraw zaznaczonych słupów, a słup bez oprawy dostaje nową. Topologii i numerów nie dotyka.
    */
-  async bulkUpdate(dto: BulkUpdatePointsDto) {
+  async bulkUpdate(dto: BulkUpdatePointsDto, role: Role) {
     const ids = [...new Set(dto.ids)];
-    const found = await this.db.select({ id: points.id }).from(points).where(inArray(points.id, ids));
-    if (found.length !== ids.length) throw new NotFoundException('Część zaznaczonych słupów już nie istnieje');
+    const before = await this.list(ids);
+    if (before.length !== ids.length) throw new NotFoundException('Część zaznaczonych słupów już nie istnieje');
 
     const pointSet = {
       ...(dto.status !== undefined ? { status: dto.status } : {}),
@@ -243,6 +297,10 @@ export class PointsService implements OnApplicationBootstrap {
     const touch = this.db.update(points).set({ ...pointSet, updatedAt: new Date() }).where(inArray(points.id, ids));
 
     await this.db.batch([touch, ...queries]);
+    const after = new Map((await this.list(ids)).map((p) => [p.id, p]));
+    await this.changes.log(
+      ...before.map((b) => ({ entityType: 'point' as const, entityId: b.id, action: 'update' as const, role, diff: diffPoint(b, after.get(b.id)!) })),
+    );
     return { updated: ids.length };
   }
 
@@ -340,17 +398,19 @@ export class PointsService implements OnApplicationBootstrap {
     void this.backfillAddresses().catch((err) => this.logger.warn(`Backfill: ${err.message}`));
   }
 
-  async remove(id: string) {
+  async remove(id: string, role: Role) {
     const current = await this.get(id);
     // FK nie muszą być egzekwowane na każdym połączeniu — sprzątamy jawnie.
     // Słupy zasilane z usuwanego podpinamy pod jego poprzednika, żeby nie zerwać linii.
     const [, , , deleted] = await this.db.batch([
-      this.db.update(points).set({ parentId: current.parentId }).where(eq(points.parentId, id)),
+      this.db.update(points).set({ parentId: current.parentId, updatedAt: new Date() }).where(eq(points.parentId, id)),
       this.db.delete(scans).where(eq(scans.pointId, id)),
       this.db.delete(fixtures).where(eq(fixtures.pointId, id)),
       this.db.delete(points).where(eq(points.id, id)).returning({ id: points.id }),
     ]);
     if (deleted.length === 0) throw new NotFoundException('Nie znaleziono słupa');
+    // wpis „delete” mówi też klientom pobierającym same zmiany, że słup zniknął
+    await this.changes.log({ entityType: 'point', entityId: id, action: 'delete', role });
     if (current.photoKey) await this.photos.delete(current.photoKey);
   }
 }

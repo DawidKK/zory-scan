@@ -352,3 +352,25 @@ export function fixtureSummary(list: Pick<FixtureInput, 'type' | 'powerW'>[]): {
 
 /** "Rybnicka 12, Śródmieście, Żory" → "Rybnicka 12" */
 export const streetLine = (address: string) => address.split(',')[0].trim();
+
+/** Grupy braków danych do filtra na mapie. Słup pasuje, gdy brakuje mu czegokolwiek z zaznaczonych grup. */
+export const MISSING_GROUPS = [
+  { value: 'power', label: 'Zasilanie', hint: 'bez obwodu albo numeru w obwodzie' },
+  { value: 'fixtures', label: 'Oprawy', hint: 'brak oprawy albo oprawa bez mocy, fazy lub typu' },
+  { value: 'pole', label: 'Słup', hint: 'bez typu słupa albo wysokości' },
+  { value: 'photo', label: 'Zdjęcie', hint: 'bez zdjęcia' },
+] as const;
+export type MissingGroup = (typeof MISSING_GROUPS)[number]['value'];
+
+export function lacks(p: Point, group: MissingGroup): boolean {
+  switch (group) {
+    case 'power':
+      return !p.circuitId || !p.number;
+    case 'fixtures':
+      return !p.fixtures.length || p.fixtures.some((f) => f.powerW == null || !f.phase || !f.type);
+    case 'pole':
+      return !p.poleType || p.height == null;
+    case 'photo':
+      return !p.photoKey;
+  }
+}

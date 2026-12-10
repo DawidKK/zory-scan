@@ -1,5 +1,18 @@
 import { clearToken, getScannerToken, getToken, setToken } from './auth';
-import type { BulkPointsInput, Cabinet, CabinetInput, Circuit, PhotoOwner, Point, PointInput, Role, ScanResult, ScanRow } from './types';
+import type {
+  BulkPointsInput,
+  Cabinet,
+  CabinetInput,
+  ChangeRow,
+  Circuit,
+  PhotoOwner,
+  Point,
+  PointInput,
+  PointsDelta,
+  Role,
+  ScanResult,
+  ScanRow,
+} from './types';
 
 const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 
@@ -71,6 +84,10 @@ export const api = {
     }),
 
   points: () => request<Point[]>('/points', { auth: 'admin' }),
+  /** Zmiany listy słupów od `since` (serverTime z poprzedniej odpowiedzi); 0 = cała lista. */
+  pointsChanges: (since: number) => request<PointsDelta>(`/points/changes?since=${since}`, { auth: 'admin' }),
+
+  history: (owner: PhotoOwner, id: string) => request<ChangeRow[]>(`/${owner}/${id}/history`, { auth: 'admin' }),
 
   createPoint: (input: PointInput) =>
     request<Point>('/points', { method: 'POST', auth: 'admin', body: JSON.stringify(input) }),
@@ -85,6 +102,8 @@ export const api = {
 
   photo: (owner: PhotoOwner, id: string) =>
     request<{ url: string | null; thumbUrl: string | null }>(`/${owner}/${id}/photo`, { auth: 'admin' }),
+
+  deletePhoto: (owner: PhotoOwner, id: string) => request<void>(`/${owner}/${id}/photo`, { method: 'DELETE', auth: 'admin' }),
 
   /** Całe zdjęcie i miniatura idą prosto do R2 przez podpisane linki, a potem podpinamy je pod słup. */
   async uploadPhoto(owner: PhotoOwner, id: string, full: Blob, thumb: Blob) {

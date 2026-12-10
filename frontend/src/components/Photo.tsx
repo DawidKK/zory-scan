@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Camera, Pencil, X } from 'lucide-react';
+import { Camera, Pencil, Trash2, X } from 'lucide-react';
 import type { PercentCrop } from 'react-image-crop';
 import { api } from '../lib/api';
 import { loadPhoto, PHOTO_ACCEPT, preparePhoto, type PreparedPhoto } from '../lib/image';
@@ -30,6 +30,7 @@ export function Photo(props: Props) {
   /** Wybrany plik czekający na zaznaczenie miniatury. */
   const [pending, setPending] = useState<{ bitmap: ImageBitmap; url: string } | null>(null);
   const [viewing, setViewing] = useState(false);
+  const [confirmRemove, setConfirmRemove] = useState(false);
 
   // Linki są podpisane na dobę, więc nie ma sensu pytać o nie częściej.
   const photo = useQuery({
@@ -64,6 +65,17 @@ export function Photo(props: Props) {
     onError: (err) => toast(err.message, 'red'),
   });
 
+  const remove = useMutation({
+    mutationFn: async () => {
+      if (!item) return;
+      await api.deletePhoto(owner, item.id);
+      qc.setQueryData<{ id: string }[]>([owner], (list) => list?.map((x) => (x.id === item.id ? { ...x, photoKey: null } : x)));
+      toast('Usunięto zdjęcie');
+    },
+    onError: (err) => toast(err.message, 'red'),
+    onSettled: () => setConfirmRemove(false),
+  });
+
   const pick = () => input.current?.click();
   const closeCrop = () => {
     if (pending) URL.revokeObjectURL(pending.url);
@@ -71,7 +83,7 @@ export function Photo(props: Props) {
   };
 
   const urls = item ? photo.data : stagedUrls;
-  const busy = process.isPending;
+  const busy = process.isPending || remove.isPending;
 
   const dialogs = (
     <>
@@ -118,7 +130,9 @@ export function Photo(props: Props) {
       </>
     );
 
-  const status = busy
+  const status = remove.isPending
+    ? 'Usuwanie…'
+    : busy
     ? item
       ? 'Wysyłanie…'
       : 'Przygotowywanie…'
@@ -145,6 +159,31 @@ export function Photo(props: Props) {
       >
         <Pencil size={14} strokeWidth={1.75} />
       </button>
+      {item &&
+        (confirmRemove ? (
+          <button
+            type="button"
+            className="btn btn-danger btn-sm"
+            onClick={() => remove.mutate()}
+            disabled={busy}
+            autoFocus
+            // klik obok = rezygnacja
+            onBlur={() => !remove.isPending && setConfirmRemove(false)}
+          >
+            Usuń zdjęcie
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn btn-ghost btn-icon btn-sm"
+            onClick={() => setConfirmRemove(true)}
+            disabled={busy}
+            aria-label="Usuń zdjęcie"
+            title="Usuń zdjęcie"
+          >
+            <Trash2 size={14} strokeWidth={1.75} />
+          </button>
+        ))}
       {dialogs}
     </div>
   );

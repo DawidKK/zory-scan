@@ -8,6 +8,9 @@
   „Słupy zawsze widoczne” pokazuje całą sieć.
 - **Grupowanie:** przy ponad 500 widocznych słupach dalekie przybliżenie łączy je w kółka z liczbą.
 - **Filtry:** zakres (cała sieć / szafa / nieprzypisane), linie kabli, numery słupów, heatmapa skanów.
+- **Braki danych:** zaznacz Zasilanie, Oprawy, Słup lub Zdjęcie, a mapa pokaże tylko słupy, którym tego brakuje
+  (np. oprawa bez mocy, słup bez wysokości). Liczba obok mówi, ile takich słupów jest w wybranym zakresie.
+  Dobre do uzupełniania danych: zaznacz brakujące słupy i popraw je razem w edycji wielu słupów.
 - **Wyszukiwarka** w górnej belce: wyniki zostają w kolorze, reszta się wyszarza. Esc czyści pole.
 
 ## Rysowanie obwodu
@@ -28,6 +31,11 @@ otwierają się od razu w formularzu.
 
 Z karty można też: zmienić zdjęcie (ołówek przy miniaturze), przejść do słupa poprzedzającego, zasilanego dalej
 albo najbliższego, a w karcie szafy rysować obwód i zaznaczyć jego słupy.
+
+### Historia zmian
+
+Na końcu karty jest sekcja **Historia zmian**: kto (na razie rola, np. „admin”) i kiedy zmienił słup lub szafę oraz
+co dokładnie: „pole: było → jest”, także oprawy, obwody i zdjęcie. Historia działa od 10.12.2026 i nie trafia do PDF.
 
 ### Wydruk i PDF
 
@@ -65,7 +73,8 @@ Przycisk **PDF (N)** drukuje karty zaznaczonych słupów (najwyżej 150).
 - Słup i szafa mają po jednym zdjęciu. Przyjmowane formaty: JPG, PNG, WebP, HEIC (iPhone), do 25 MB.
 - Po wyborze pliku zaznaczasz fragment na **miniaturę**. **Całe zdjęcie** też się zapisuje i otwiera się po kliknięciu.
 - Zdjęcie można wybrać już przy tworzeniu słupa lub szafy, a wyśle się po zapisaniu.
-- Zdjęcie zmienia się ołówkiem obok miniatury.
+- Zdjęcie zmienia się ołówkiem obok miniatury, a usuwa koszem (drugi klik „Usuń zdjęcie” potwierdza).
+- Każdy słup i szafa mają najwyżej jedno zdjęcie.
 
 ## Kody QR i skaner
 

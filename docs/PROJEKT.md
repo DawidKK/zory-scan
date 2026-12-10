@@ -155,7 +155,23 @@ fixtures         id, point_id, suffix? ("a"), phase? (L1|L2|L3), power_w?, type?
                  ownership? (gmina|tnt|foreign), color_temp_k?, lumens?, manufacturer?,
                  lens_type?, position
 scans            id, point_id, scanned_at, user_agent, lat?, lng?
+changes          id, entity_type (point|cabinet), entity_id, action (create|update|delete), role,
+                 changed_at, diff (JSON: [{ field, group?, from, to }])
 ```
+
+**Historia zmian** (`changes`): każdy zapis słupa lub szafy (formularz, edycja wielu, zdjęcie, zabezpieczenie obwodu
+z formularza słupa) dopisuje wpis z rolą z tokena (do czasu kont imiennych) i listą zmienionych pól „było → jest”.
+Porównujemy stan przed i po zapisie: oprawy po kolejności (zapis formularza tworzy je od nowa), obwody po id (zmiana
+numeru zachowuje id), położenie jako jedno pole, pusty tekst = brak wartości. Zapis bez zmian nie tworzy wpisu.
+Zmiany pośrednie (przepięcie słupów po usunięciu poprzednika, odpięcie słupów przy usunięciu obwodu lub szafy) **nie**
+trafiają do historii. Wpisy nie mają klucza obcego, więc zostają po usunięciu obiektu. API: `GET /points|cabinets/:id/history`
+(ostatnie 100). Historia działa od 2026-12-10, starsze zmiany nie są znane.
+
+**Pobieranie samych zmian słupów** (`GET /points/changes?since=<ms>`): odpowiedź `{ serverTime, points, deleted }`.
+`since` = 0 → cała lista; inaczej słupy z `updated_at` lub skanem po `since − 5 s` (zapas na zapisy w toku) oraz id
+usuniętych (wpisy `delete` w `changes`). Klient odsyła `serverTime` z poprzedniej odpowiedzi, więc zegar telefonu nie
+ma znaczenia. Każda zmiana słupa, także pośrednia, podbija `updated_at`. Słupy zmienione bez serwisu (seed, import,
+`restore-points` ze starą datą) nie dotrą jako zmiana: wymagają odświeżenia strony.
 
 Tabela słupów historycznie nazywa się `points` (projekt zaczynał jako „punkty z QR”). W UI mówimy „słup”.
 Adres jest pobierany z Nominatim (OSM) przy zapisie, gdy obiekt jest nowy albo zmienił położenie.
@@ -166,9 +182,11 @@ Słup i szafa mają po jednym zdjęciu, w jednym buckecie (folder `points/` albo
 (`react-image-crop`). Przyjmujemy JPG, PNG, WebP i HEIC (iPhone) do 25 MB. Przeglądarka zapisuje oba pliki jako JPEG
 (jakość 0,82, bez EXIF) i wysyła prosto do R2 przez podpisane linki (`POST /points|cabinets/:id/photo-upload`), potem
 `PUT …/:id/photo` sprawdza oba pliki w R2 (JPEG, do 4 MB) i zapisuje klucz całego zdjęcia. Poprzednie zdjęcie
-i zdjęcie usuwanego słupa lub szafy są kasowane z R2. Podgląd: `GET …/:id/photo` zwraca linki do obu plików, podpisane
+i zdjęcie usuwanego słupa lub szafy są kasowane z R2. `DELETE …/:id/photo` usuwa zdjęcie (pliki z R2 i klucz z bazy).
+Obiekt zawsze ma najwyżej jedno zdjęcie. Podgląd: `GET …/:id/photo` zwraca linki do obu plików, podpisane
 od północy UTC (te same przez dobę, więc działa cache przeglądarki).
-W panelu słupa i szafy: miniatura, „Kliknij, aby powiększyć” (okno z całym zdjęciem) i ołówek do zmiany.
+W panelu słupa i szafy: miniatura, „Kliknij, aby powiększyć” (okno z całym zdjęciem), ołówek do zmiany i kosz do
+usunięcia (drugi klik potwierdza).
 W skanerze: wynik skanu (`POST /scans`) zawiera linki do zdjęcia słupa; miniatura po kliknięciu otwiera zdjęcie na cały
 ekran. Gdy R2 nie odpowiada, skan działa dalej, tylko bez zdjęcia.
 Przy tworzeniu słupa lub szafy zdjęcie czeka w przeglądarce i wysyła się zaraz po zapisie (klucz w R2 wymaga id).
@@ -182,7 +200,13 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   słup bez obwodu = **czerwony**. Paleta obwodów jest **bez czerwieni i niebieskiego** (kolor wynika z numeru obwodu). Szczegóły w DESIGN.md.
 - **Mapa:** przełącznik „Słup / SOU” decyduje, co tworzy kliknięcie. Po kliknięciu słupa podświetla się droga od szafy
   i słupy zasilane dalej. Numery słupów są widoczne od przybliżenia 17. Filtry: zakres (cała sieć / szafa / nieprzypisane),
-  linie, numery, heatmapa skanów.
+  linie, numery, heatmapa skanów, **braki danych**: Zasilanie (bez obwodu lub numeru), Oprawy (brak oprawy albo oprawa
+  bez mocy, fazy lub typu), Słup (bez typu lub wysokości), Zdjęcie. Słup pasuje, gdy brakuje mu czegokolwiek
+  z zaznaczonych grup; przy grupie liczba takich słupów w wybranym zakresie. Z filtrem braków widać wszystkie słupy
+  zakresu z brakami, także przy wyłączonym „Słupy zawsze widoczne”.
+- **Historia zmian na karcie** słupa i szafy: osobna zwijana sekcja na końcu karty (wpisy od najnowszych: data, rola,
+  „pole: było → jest”). Pobiera się dopiero po rozwinięciu. **Nie trafia do wydruku / PDF.**
+- **Odświeżanie listy słupów:** po pierwszym pobraniu całej listy co minutę tylko zmiany (`GET /points/changes`).
 - **Tryb rysowania obwodu** (ołówek przy obwodzie): każde kliknięcie mapy tworzy słup z podpowiedzianym numerem i fazą;
   kliknięcie słupa obwodu zaczyna od niego odgałęzienie; „Od szafy” zaczyna nową linię z szafy; Esc kończy.
 - **Widoczność słupów:** domyślnie mapa pokazuje tylko szafy SOU. Zaznaczenie szafy, jej słupa albo rysowanie obwodu
@@ -267,6 +291,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 
 | Data | Decyzja | Powód |
 |---|---|---|
+| 2026-12-10 | Historia zmian w jednej tabeli `changes` (JSON różnic), rola zamiast osoby | prosto i bez migracji przy nowych polach; kont imiennych jeszcze nie ma, kolumnę uzupełnimy, gdy powstaną |
+| 2026-12-10 | Odświeżanie słupów przez zmiany od `serverTime`, usunięcia z wpisów `delete` historii | cała lista ma 5,4 MB; historia i tak zapisuje usunięcia, więc bez osobnej tabeli „nagrobków”; czas serwera, bo zegar telefonu bywa przesunięty |
 | 2026-11-24 | Topologia jako drzewo (`parent_id` na słupie) zamiast samych atrybutów tekstowych | z jednego pola wynika numeracja, linie na mapie, droga zasilania i walidacja |
 | 2026-11-24 | Słup i oprawa jako osobne encje od początku | tabliczka/QR są na słupie, a faza i moc należą do oprawy; na słupie bywa kilka opraw |
 | 2026-11-24 | Numer zapisany w bazie, tylko podpowiadany | zgodność z fizycznymi tabliczkami; przenumerowanie ma być osobną, świadomą akcją |
@@ -287,7 +313,6 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 
 ## 9. Backlog / pomysły
 
-- Lepsze odświeżanie słupów niż pobieranie całej listy (5,4 MB) co 5 minut, np. tylko zmiany od ostatniego pobrania.
 - **Przed drugim importem latarni z GESUT:** zamienić ich `id` z hasha współrzędnych na ID z GESUT, inaczej import może
   zdublować słupy. Kroki: [lamp-extractor/SPEC.md](../lamp-extractor/SPEC.md), sekcja 13.
 - Przenumerowanie odcinka lub obwodu z podglądem zmian.
@@ -303,6 +328,9 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-10:** filtr „braki danych” na mapie; historia zmian słupa i szafy (sekcja na karcie, bez PDF); usuwanie
+  zdjęcia; odświeżanie słupów przez same zmiany (co minutę zamiast całej listy co 5 min); testy reguł domeny w API.
 
 - **2026-12-10:** formularz słupa i szafy: sekcje zwinięte przy każdym otwarciu, bez zapamiętywania w przeglądarce.
 - **2026-12-10:** formularz słupa i szafy: jedno pole w wierszu (też w oprawach i obwodach, każda jako osobny blok), spójnie z kartą.

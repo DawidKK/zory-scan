@@ -116,6 +116,8 @@ export const points = sqliteTable(
     index('points_circuit_idx').on(t.circuitId),
     index('points_parent_idx').on(t.parentId),
     uniqueIndex('points_source_id_uq').on(t.sourceId),
+    // pobieranie samych zmian listy słupów (GET /points/changes)
+    index('points_updated_at_idx').on(t.updatedAt),
   ],
 );
 
@@ -176,8 +178,42 @@ export const scans = sqliteTable(
   (t) => [index('scans_scanned_at_idx').on(t.scannedAt), index('scans_point_id_idx').on(t.pointId)],
 );
 
+export const CHANGE_ENTITIES = ['point', 'cabinet'] as const;
+export type ChangeEntity = (typeof CHANGE_ENTITIES)[number];
+export const CHANGE_ACTIONS = ['create', 'update', 'delete'] as const;
+export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
+/** Jedna zmieniona wartość. `group` = część obiektu, np. „Oprawa a”, „Obwód II”; brak = pole samego obiektu. */
+export interface ChangeDiff {
+  field: string;
+  group?: string;
+  from: unknown;
+  to: unknown;
+}
+
+/**
+ * Historia zmian słupów i szaf (kto, kiedy, co). Bez klucza obcego: wpisy zostają po usunięciu obiektu,
+ * a wpisy „delete” służą też do pobierania samych zmian listy słupów (`GET /points/changes`).
+ */
+export const changes = sqliteTable(
+  'changes',
+  {
+    id: id(),
+    entityType: text('entity_type', { enum: CHANGE_ENTITIES }).notNull(),
+    entityId: text('entity_id').notNull(),
+    action: text('action', { enum: CHANGE_ACTIONS }).notNull(),
+    /** Rola z tokena (do czasu imiennych kont). */
+    role: text('role').notNull(),
+    changedAt: integer('changed_at', { mode: 'timestamp_ms' })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    diff: text('diff', { mode: 'json' }).$type<ChangeDiff[]>().notNull().default([]),
+  },
+  (t) => [index('changes_entity_idx').on(t.entityType, t.entityId), index('changes_changed_at_idx').on(t.changedAt)],
+);
+
 export type Cabinet = typeof cabinets.$inferSelect;
 export type Circuit = typeof circuits.$inferSelect;
 export type Point = typeof points.$inferSelect;
 export type Fixture = typeof fixtures.$inferSelect;
 export type Scan = typeof scans.$inferSelect;
+export type Change = typeof changes.$inferSelect;

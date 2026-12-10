@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Patch, Post, Put } from '@nestjs/common';
-import { Roles } from '../auth/roles.decorator';
+import { ActorRole, Roles, type Role } from '../auth/roles.decorator';
 import { SetPhotoDto } from '../storage/photos.dto';
 import { CreateCabinetDto, UpdateCabinetDto } from './cabinets.dto';
 import { CabinetsService } from './cabinets.service';
@@ -19,14 +19,19 @@ export class CabinetsController {
     return this.cabinets.get(id);
   }
 
+  @Get(':id/history')
+  history(@Param('id', ParseUUIDPipe) id: string) {
+    return this.cabinets.history(id);
+  }
+
   @Post()
-  create(@Body() dto: CreateCabinetDto) {
-    return this.cabinets.create(dto);
+  create(@Body() dto: CreateCabinetDto, @ActorRole() role: Role) {
+    return this.cabinets.create(dto, role);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCabinetDto) {
-    return this.cabinets.update(id, dto);
+  update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateCabinetDto, @ActorRole() role: Role) {
+    return this.cabinets.update(id, dto, role);
   }
 
   /** Zdjęcie szafy: te same kroki co przy słupie (link do R2 → wysyłka plików → podpięcie). */
@@ -36,8 +41,8 @@ export class CabinetsController {
   }
 
   @Put(':id/photo')
-  setPhoto(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetPhotoDto) {
-    return this.cabinets.setPhoto(id, dto.key);
+  setPhoto(@Param('id', ParseUUIDPipe) id: string, @Body() dto: SetPhotoDto, @ActorRole() role: Role) {
+    return this.cabinets.setPhoto(id, dto.key, role);
   }
 
   @Get(':id/photo')
@@ -45,9 +50,15 @@ export class CabinetsController {
     return this.cabinets.photo(id);
   }
 
+  @Delete(':id/photo')
+  @HttpCode(204)
+  deletePhoto(@Param('id', ParseUUIDPipe) id: string, @ActorRole() role: Role) {
+    return this.cabinets.deletePhoto(id, role);
+  }
+
   @Delete(':id')
   @HttpCode(204)
-  remove(@Param('id', ParseUUIDPipe) id: string) {
-    return this.cabinets.remove(id);
+  remove(@Param('id', ParseUUIDPipe) id: string, @ActorRole() role: Role) {
+    return this.cabinets.remove(id, role);
   }
 }

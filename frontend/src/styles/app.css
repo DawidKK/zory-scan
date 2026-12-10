@@ -859,6 +859,22 @@
   cursor: pointer;
   user-select: none;
 }
+.map-filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+.map-filter-group-title {
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
 .map-filter:hover {
   background: var(--bg-hover);
   color: var(--text);
@@ -2289,6 +2305,43 @@ button.tree-row {
 .spec-item-tags {
   font-weight: 400;
   color: var(--text-secondary);
+}
+
+/* Historia zmian na karcie: wpis = data + rola, pod spodem wiersze „pole: było → jest” */
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 20px;
+}
+.history-item:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.history-head {
+  display: flex;
+  gap: 8px;
+  font-weight: 500;
+}
+.history-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.history-field {
+  color: var(--text-tertiary);
 }
 
 /* ---------- Wydruk kart (PDF): czarno-biały, jedna karta na stronę A4 ---------- */

@@ -18,6 +18,7 @@ import type { Cabinet } from '../lib/types';
 import { Photo } from './Photo';
 import { PrintButton } from './PrintButton';
 import { useOpenSections } from './Fold';
+import { HistorySection } from './History';
 import { SpecFold, SpecList, SpecRow, type OpenSections } from './Spec';
 
 interface Props {
@@ -96,6 +97,7 @@ export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectC
           </div>
 
           <CabinetSpec cabinet={cabinet} onDrawCircuit={onDrawCircuit} onSelectCircuit={onSelectCircuit} sections={sections} />
+          <HistorySection owner="cabinets" id={cabinet.id} updatedAt={cabinet.updatedAt} sections={sections} />
         </div>
       </div>
 

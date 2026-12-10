@@ -17,6 +17,7 @@ Uruchomienie i deploy: [README.md](README.md).
 npm run dev:api                      # backend :3000 (migracje przy starcie)
 npm run dev:web                      # frontend :5173 (proxy /api → :3000)
 cd backend && npm run typecheck      # tsc --noEmit
+cd backend && npm test               # testy reguł domeny (node:test, każda na świeżej bazie w katalogu tymczasowym)
 cd frontend && npm run typecheck     # tsc -b
 cd backend && npm run db:generate    # migracja SQL ze zmian w src/db/schema.ts (commitujemy plik)
 cd backend && npm run db:seed -- --reset   # dane pokazowe (fikcyjna sieć w Żorach)
@@ -24,7 +25,8 @@ cd backend && npm run db:seed -- --reset   # dane pokazowe (fikcyjna sieć w Żo
 
 ## Mapa kodu
 
-- `backend/src/db/schema.ts`: tabele `cabinets`, `circuits`, `points` (= słupy), `fixtures`, `scans`.
+- `backend/src/db/schema.ts`: tabele `cabinets`, `circuits`, `points` (= słupy), `fixtures`, `scans`, `changes` (historia zmian).
+- `backend/src/history/`: zapis historii zmian i porównanie stanu przed / po (`diffPoint`, `diffCabinet`).
 - `backend/src/network/`: szafy i obwody (CRUD, synchronizacja listy obwodów), `label.ts` (oznaczenie słupa).
 - `backend/src/points/`: słupy + oprawy, walidacja drzewa (ten sam obwód, brak cykli, unikalny numer).
 - `frontend/src/lib/network.ts`: logika domeny po stronie UI: indeks sieci, numeracja, podpowiedzi numeru/fazy, statystyki, kolory obwodów.

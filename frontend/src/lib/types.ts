@@ -75,6 +75,24 @@ export interface Point {
   lastScanAt: string | null;
 }
 
+/** Wpis historii zmian słupa / szafy (GET …/:id/history). */
+export interface ChangeRow {
+  id: string;
+  action: 'create' | 'update' | 'delete';
+  /** Rola z tokena (do czasu imiennych kont). */
+  role: string;
+  changedAt: string;
+  /** `group`: część obiektu, np. „Oprawa a”, „Obwód II”. */
+  diff: { field: string; group?: string; from: unknown; to: unknown }[];
+}
+
+/** Odpowiedź GET /points/changes: zmienione słupy, id usuniętych i czas serwera do następnego pytania. */
+export interface PointsDelta {
+  serverTime: number;
+  points: Point[];
+  deleted: string[];
+}
+
 export interface PointInput {
   name: string;
   lat: number;
