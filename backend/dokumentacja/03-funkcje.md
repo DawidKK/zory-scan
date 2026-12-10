@@ -19,7 +19,17 @@ Ołówek przy obwodzie (w panelu szafy albo w zakładce „Sieć”) włącza ry
 - „Od szafy” zaczyna nową linię prosto z szafy;
 - Esc kończy.
 
-## Panel słupa
+## Karta słupa i szafy
+
+Kliknięcie słupa albo szafy otwiera **kartę**: wszystkie dane do przeczytania, pogrupowane jak w formularzu, a puste pola
+oznaczone „—”. Przycisk **Edytuj** na dole przełącza na formularz, a **Anuluj** wraca do karty bez zapisywania zmian.
+Przeciągnięcie pinezki na mapie od razu otwiera formularz, żeby zapisać nowe położenie. Nowy słup i nowa szafa
+otwierają się od razu w formularzu.
+
+Z karty można też: zmienić zdjęcie (ołówek przy miniaturze), przejść do słupa poprzedzającego, zasilanego dalej
+albo najbliższego, a w karcie szafy rysować obwód i zaznaczyć jego słupy.
+
+## Panel słupa (edycja)
 
 - Na górze **zdjęcie** (miniatura, kliknięcie powiększa) i **karta słupa**: oznaczenie, stan, adres, oprawy, fazy,
   zabezpieczenie z ostrzeżeniem, skany.
@@ -27,7 +37,7 @@ Ołówek przy obwodzie (w panelu szafy albo w zakładce „Sieć”) włącza ry
 - **„Wskaż”** przy słupie poprzedzającym: kliknij słup na mapie, a formularz ustawi też szafę i obwód.
 - Pasek „Zapisz” na dole pokazuje „niezapisane”, gdy coś zmieniono.
 
-## Panel szafy
+## Panel szafy (edycja)
 
 Ten sam układ: zdjęcie, karta (obwody z ostrzeżeniem o przeciążeniu, liczba słupów i opraw, moc), sekcje Szafa, Obwody,
 Lokalizacja, Szczegóły. W wierszu obwodu: zabezpieczenie, typ kabla, ołówek do rysowania i „zaznacz słupy”.

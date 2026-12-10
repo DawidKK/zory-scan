@@ -14,6 +14,7 @@ import {
   compareNumbers,
   descendants,
   feedOrigin,
+  fixtureSummary,
   FIXTURE_OWNERSHIPS,
   FIXTURE_TYPES,
   fuseOverload,
@@ -24,6 +25,7 @@ import {
   poleLabel,
   pointTitle,
   POLE_TYPES,
+  streetLine,
   suggestNumber,
   suggestPhase,
   toRoman,
@@ -33,6 +35,7 @@ import type { FixtureInput, FixtureOwnership, Phase, Point, PointInput, PointSta
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
 import { Photo } from './Photo';
+import { PointCard } from './PointCard';
 import type { PreparedPhoto } from '../lib/image';
 import { Section, useOpenSections } from './Fold';
 
@@ -81,7 +84,38 @@ const toRow = (f: FixtureInput): FixtureRow => ({
 });
 const numOrNull = (v: string) => (v === '' ? null : Number(v));
 
-export function PointPanel({
+/**
+ * Panel słupa: domyślnie karta do przeczytania, „Edytuj” przełącza na formularz. Nowy słup od razu w formularzu.
+ * Formularz montuje się od nowa przy każdym wejściu, więc „Anuluj” porzuca niezapisane zmiany.
+ */
+export function PointPanel(props: Props) {
+  const { point, coords, onCoordsChange, onSaved } = props;
+  const [editing, setEditing] = useState(!point);
+  // Przeciągnięcie pinezki na mapie zmienia położenie, więc pokazujemy formularz z przyciskiem „Zapisz”.
+  const moved = !!point && (point.lat !== coords.lat || point.lng !== coords.lng);
+
+  if (point && !editing && !moved)
+    return <PointCard point={point} onEdit={() => setEditing(true)} onClose={props.onClose} onSelectPoint={props.onSelectPoint} />;
+  return (
+    <PointForm
+      {...props}
+      onCancelEdit={
+        point
+          ? () => {
+              setEditing(false);
+              onCoordsChange({ lat: point.lat, lng: point.lng });
+            }
+          : undefined
+      }
+      onSaved={(p) => {
+        setEditing(false);
+        onSaved?.(p);
+      }}
+    />
+  );
+}
+
+function PointForm({
   point,
   coords,
   onCoordsChange,
@@ -92,7 +126,8 @@ export function PointPanel({
   onRequestPick,
   onCancelPick,
   picking,
-}: Props) {
+  onCancelEdit,
+}: Props & { onCancelEdit?: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const { idx, points: allPoints, cabinets } = useNetwork();
@@ -980,6 +1015,11 @@ export function PointPanel({
             <button className="btn btn-primary" disabled={save.isPending}>
               {save.isPending ? 'Zapisywanie…' : point ? 'Zapisz' : 'Dodaj słup'}
             </button>
+            {onCancelEdit && (
+              <button type="button" className="btn btn-secondary" onClick={onCancelEdit}>
+                Anuluj
+              </button>
+            )}
             {point && (
               <Link className="btn btn-secondary" to={`/admin/qr?p=${point.id}`}>
                 <QrCode size={14} strokeWidth={1.75} />
@@ -1013,18 +1053,3 @@ export function PointPanel({
     </aside>
   );
 }
-
-/** „2× LED” + „100 W” / „70–100 W” na kafelek i nagłówek sekcji opraw. */
-function fixtureSummary(list: FixtureInput[]): { main: string; sub: string } {
-  if (!list.length) return { main: 'brak opraw', sub: '' };
-  const types = [...new Set(list.map((f) => f.type))];
-  const typeText =
-    types.length > 1 ? 'różne typy' : types[0] ? FIXTURE_TYPES.find((t) => t.value === types[0])!.label : 'typ ?';
-  const powers = list.map((f) => f.powerW).filter((w): w is number => w != null);
-  const min = Math.min(...powers);
-  const max = Math.max(...powers);
-  return { main: `${list.length}× ${typeText}`, sub: !powers.length ? 'moc ?' : min === max ? `${min} W` : `${min}–${max} W` };
-}
-
-/** "Rybnicka 12, Śródmieście, Żory" → "Rybnicka 12" */
-const streetLine = (address: string) => address.split(',')[0].trim();

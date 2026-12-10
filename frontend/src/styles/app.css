@@ -2215,3 +2215,107 @@ button.tree-row {
     width: auto;
   }
 }
+
+/* ---------- Karta słupa / szafy (widok do czytania) ---------- */
+.spec {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.spec-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+.spec-title-aside {
+  color: var(--text-secondary);
+}
+.spec-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.spec-row {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  gap: 12px;
+  padding: 4px 0;
+  font-size: 13px;
+  line-height: 20px;
+}
+.spec-row dt {
+  color: var(--text-tertiary);
+}
+.spec-row dd {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.spec-empty {
+  color: var(--text-tertiary);
+}
+.spec-hint {
+  color: var(--text-tertiary);
+}
+.spec-warn {
+  color: var(--brand-red-text);
+}
+.spec-note {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+}
+.spec-text {
+  margin: 0;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.spec-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--brand-teal-text);
+  cursor: pointer;
+}
+.spec-link:hover {
+  text-decoration: underline;
+}
+.spec-link-inline {
+  margin-left: 8px;
+}
+.spec-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+/* Oprawa / obwód: osobny blok z nagłówkiem i własną listą parametrów. */
+.spec-item {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.spec-item-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin-bottom: 4px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.spec-item-tags {
+  font-weight: 400;
+  color: var(--text-secondary);
+}

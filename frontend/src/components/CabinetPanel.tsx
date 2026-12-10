@@ -8,6 +8,7 @@ import { useNetwork } from '../lib/queries';
 import type { Cabinet, CabinetInput, Operation, Ownership } from '../lib/types';
 import type { Coords } from './PointPanel';
 import { Photo } from './Photo';
+import { CabinetCard } from './CabinetCard';
 import type { PreparedPhoto } from '../lib/image';
 import { useToast } from './Toast';
 import { FuseSelect } from './FuseSelect';
@@ -29,7 +30,52 @@ interface Props {
 type CircuitRow = { key: number; id?: string; number: string; description: string; fuseA: number | null; cableType: string };
 let rowKey = 0;
 
-export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved, onDrawCircuit, onSelectCircuit }: Props) {
+/** Panel szafy: domyślnie karta do przeczytania, „Edytuj” przełącza na formularz. Nowa szafa od razu w formularzu. */
+export function CabinetPanel(props: Props) {
+  const { cabinet, coords, onCoordsChange, onSaved } = props;
+  const [editing, setEditing] = useState(!cabinet);
+  // Przeciągnięcie pinezki na mapie zmienia położenie, więc pokazujemy formularz z przyciskiem „Zapisz”.
+  const moved = !!cabinet && (cabinet.lat !== coords.lat || cabinet.lng !== coords.lng);
+
+  if (cabinet && !editing && !moved)
+    return (
+      <CabinetCard
+        cabinet={cabinet}
+        onEdit={() => setEditing(true)}
+        onClose={props.onClose}
+        onDrawCircuit={props.onDrawCircuit}
+        onSelectCircuit={props.onSelectCircuit}
+      />
+    );
+  return (
+    <CabinetForm
+      {...props}
+      onCancelEdit={
+        cabinet
+          ? () => {
+              setEditing(false);
+              onCoordsChange({ lat: cabinet.lat, lng: cabinet.lng });
+            }
+          : undefined
+      }
+      onSaved={(c) => {
+        setEditing(false);
+        onSaved?.(c);
+      }}
+    />
+  );
+}
+
+function CabinetForm({
+  cabinet,
+  coords,
+  onCoordsChange,
+  onClose,
+  onSaved,
+  onDrawCircuit,
+  onSelectCircuit,
+  onCancelEdit,
+}: Props & { onCancelEdit?: () => void }) {
   const qc = useQueryClient();
   const toast = useToast();
   const { idx } = useNetwork();
@@ -501,6 +547,11 @@ export function CabinetPanel({ cabinet, coords, onCoordsChange, onClose, onSaved
             <button className="btn btn-primary" disabled={save.isPending || !number.trim()}>
               {save.isPending ? 'Zapisywanie…' : cabinet ? 'Zapisz' : 'Dodaj szafę'}
             </button>
+            {onCancelEdit && (
+              <button type="button" className="btn btn-secondary" onClick={onCancelEdit}>
+                Anuluj
+              </button>
+            )}
             <span className="spacer" />
             {dirty && (
               <span className="dirty-mark">

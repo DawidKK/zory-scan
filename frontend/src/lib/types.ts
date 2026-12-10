@@ -67,6 +67,8 @@ export interface Point {
   fixtures: Fixture[];
   /** Klucz zdjęcia w R2; linki daje api.photo. null = brak zdjęcia. */
   photoKey: string | null;
+  /** Źródło importu (np. "gesut_wms"). null = słup dodany ręcznie. */
+  source: string | null;
   createdAt: string;
   updatedAt: string;
   scanCount: number;

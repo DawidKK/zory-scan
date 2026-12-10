@@ -1,5 +1,5 @@
 import { distanceMeters } from './geo';
-import type { Cabinet, Circuit, Fixture, FixtureOwnership, FixtureType, Operation, Ownership, Phase, Point, PoleType } from './types';
+import type { Cabinet, Circuit, Fixture, FixtureInput, FixtureOwnership, FixtureType, Operation, Ownership, Phase, Point, PoleType } from './types';
 
 /* ---------- Formatowanie ---------- */
 
@@ -337,3 +337,18 @@ export function circuitStats(circuitId: string, idx: NetworkIndex): CircuitStats
 }
 
 export const formatPower = (w: number) => (w >= 1000 ? `${(w / 1000).toFixed(1).replace('.', ',')} kW` : `${w} W`);
+
+/** „2× LED” + „100 W” / „70–100 W” na kafelek i nagłówek sekcji opraw. */
+export function fixtureSummary(list: Pick<FixtureInput, 'type' | 'powerW'>[]): { main: string; sub: string } {
+  if (!list.length) return { main: 'brak opraw', sub: '' };
+  const types = [...new Set(list.map((f) => f.type))];
+  const typeText =
+    types.length > 1 ? 'różne typy' : types[0] ? FIXTURE_TYPES.find((t) => t.value === types[0])!.label : 'typ ?';
+  const powers = list.map((f) => f.powerW).filter((w): w is number => w != null);
+  const min = Math.min(...powers);
+  const max = Math.max(...powers);
+  return { main: `${list.length}× ${typeText}`, sub: !powers.length ? 'moc ?' : min === max ? `${min} W` : `${min}–${max} W` };
+}
+
+/** "Rybnicka 12, Śródmieście, Żory" → "Rybnicka 12" */
+export const streetLine = (address: string) => address.split(',')[0].trim();

@@ -205,7 +205,11 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   wartościami pokazuje „— różne —”; zapisywane są **tylko zmienione pola**. Zmiana oprawy obejmuje **wszystkie oprawy**
   zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
-- **Panel słupa:** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
+- **Karta zamiast formularza:** kliknięcie słupa lub szafy otwiera kartę do czytania (`PointCard`, `CabinetCard`):
+  wszystkie pola w sekcjach jak w formularzu, puste jako „—”, linki do słupa poprzedzającego, zasilanych dalej
+  i najbliższego. „Edytuj” (na dole, tam gdzie w formularzu jest „Zapisz”) przełącza na formularz, „Anuluj” wraca
+  bez zapisu (formularz montuje się od nowa). Przeciągnięcie pinezki otwiera formularz. Nowy obiekt od razu w formularzu.
+- **Panel słupa (edycja):** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
   skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Domyślnie
   rozwinięte są Oprawy; przeglądarka pamięta, co użytkownik rozwija (nowy słup: Zasilanie + Oprawy). Pasek „Zapisz”
   jest przyklejony na dole i pokazuje „niezapisane”, gdy coś zmieniono.
@@ -293,6 +297,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-09:** słup i szafa otwierają się jako karta do czytania, formularz po kliknięciu „Edytuj” (PoC).
 
 - **2026-12-09:** zakładka „Dokumentacja” w adminie (opis funkcji i modelu danych dla użytkownika).
 
