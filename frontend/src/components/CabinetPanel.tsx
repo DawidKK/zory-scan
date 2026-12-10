@@ -362,10 +362,33 @@ function CabinetForm({
               {rows.map(({ c, stats, overload }) => {
                 const n = Number(c.number) || 1;
                 return (
-                  <div key={c.key} className="circuit-row">
-                    <span className="circuit-swatch" style={{ background: circuitColor(n) }} />
-                    <div className="input-group circuit-number">
-                      <span className="input-prefix">Obw.</span>
+                  <div key={c.key} className="spec-item form-item">
+                    <div className="spec-item-head">
+                      <span className="circuit-swatch" style={{ background: circuitColor(n) }} />
+                      <span className="tabular">Obwód {toRoman(n)}</span>
+                      <span className="spacer" />
+                      {c.id && onDrawCircuit && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-icon btn-sm"
+                          onClick={() => onDrawCircuit(c.id!)}
+                          title="Rysuj obwód na mapie: każde kliknięcie dodaje kolejny słup"
+                          aria-label={`Rysuj obwód ${toRoman(n)} na mapie`}
+                        >
+                          <PenLine size={14} strokeWidth={1.75} />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon btn-sm"
+                        onClick={() => setCircuits((list) => list.filter((x) => x.key !== c.key))}
+                        aria-label="Usuń obwód"
+                      >
+                        <X size={14} strokeWidth={1.75} />
+                      </button>
+                    </div>
+                    <label className="row-field">
+                      <span>Numer</span>
                       <input
                         className="input input-sm tabular"
                         type="number"
@@ -375,57 +398,42 @@ function CabinetForm({
                         onChange={(e) =>
                           setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, number: e.target.value } : x)))
                         }
-                        aria-label="Numer obwodu"
                         required
                       />
+                    </label>
+                    <label className="row-field">
+                      <span>Opis</span>
+                      <input
+                        className="input input-sm"
+                        value={c.description}
+                        onChange={(e) =>
+                          setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, description: e.target.value } : x)))
+                        }
+                        placeholder="np. kier. Chopina"
+                        maxLength={200}
+                      />
+                    </label>
+                    <div className="row-field">
+                      <span>Zabezpieczenie</span>
+                      <FuseSelect
+                        small
+                        value={c.fuseA}
+                        onChange={(fuseA) => setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, fuseA } : x)))}
+                      />
                     </div>
-                    <input
-                      className="input input-sm"
-                      value={c.description}
-                      onChange={(e) =>
-                        setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, description: e.target.value } : x)))
-                      }
-                      placeholder="np. kier. Chopina"
-                      maxLength={200}
-                      aria-label="Opis obwodu"
-                    />
-                    <FuseSelect
-                      small
-                      value={c.fuseA}
-                      onChange={(fuseA) => setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, fuseA } : x)))}
-                    />
-                    {c.id && onDrawCircuit ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-icon btn-sm"
-                        onClick={() => onDrawCircuit(c.id!)}
-                        title="Rysuj obwód na mapie: każde kliknięcie dodaje kolejny słup"
-                        aria-label={`Rysuj obwód ${toRoman(n)} na mapie`}
-                      >
-                        <PenLine size={14} strokeWidth={1.75} />
-                      </button>
-                    ) : (
-                      <span />
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
-                      onClick={() => setCircuits((list) => list.filter((x) => x.key !== c.key))}
-                      aria-label="Usuń obwód"
-                    >
-                      <X size={14} strokeWidth={1.75} />
-                    </button>
-                    <input
-                      className="input input-sm circuit-cable"
-                      value={c.cableType}
-                      onChange={(e) =>
-                        setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, cableType: e.target.value } : x)))
-                      }
-                      placeholder="Kabel obwodu, np. YAKXS 4x35"
-                      title="Słupy bez własnego typu kabla dziedziczą ten"
-                      maxLength={100}
-                      aria-label="Typ kabla obwodu"
-                    />
+                    <label className="row-field">
+                      <span>Kabel obwodu</span>
+                      <input
+                        className="input input-sm"
+                        value={c.cableType}
+                        onChange={(e) =>
+                          setCircuits((list) => list.map((x) => (x.key === c.key ? { ...x, cableType: e.target.value } : x)))
+                        }
+                        placeholder="np. YAKXS 4x35"
+                        title="Słupy bez własnego typu kabla dziedziczą ten"
+                        maxLength={100}
+                      />
+                    </label>
                     {stats && stats.poles > 0 && (
                       <div className="circuit-stats tabular">
                         {stats.poles} sł. · {stats.fixtures} opr. · {formatPower(stats.powerW)} ·{' '}

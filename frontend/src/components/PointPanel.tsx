@@ -628,78 +628,85 @@ function PointForm({
           <Section id="fixtures" title="Oprawy" summary={`${fx.main}${fx.sub ? ` · ${fx.sub}` : ''}`} {...sections}>
             {fixtures.length > 0 && (
               <div className="fixtures">
-                <div className="fixture-row fixture-head">
-                  <span>Indeks</span>
-                  <span>Faza</span>
-                  <span>Moc W</span>
-                  <span>Typ</span>
-                  <span />
-                </div>
-                {fixtures.map((f) => (
-                  <div key={f.key} className="fixture-row">
-                    <input
-                      className="input input-sm tabular"
-                      value={f.suffix ?? ''}
-                      onChange={(e) => updateFixture(f.key, { suffix: e.target.value || null })}
-                      placeholder="—"
-                      maxLength={5}
-                      aria-label="Indeks oprawy"
-                    />
-                    <select
-                      className="select select-sm"
-                      value={f.phase ?? ''}
-                      onChange={(e) => updateFixture(f.key, { phase: (e.target.value || null) as Phase | null })}
-                      aria-label="Faza"
-                    >
-                      <option value="">—</option>
-                      {PHASES.map((ph) => (
-                        <option key={ph} value={ph}>
-                          {ph}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      className="input input-sm tabular"
-                      type="number"
-                      min={0}
-                      value={f.powerW ?? ''}
-                      onChange={(e) => updateFixture(f.key, { powerW: e.target.value === '' ? null : Number(e.target.value) })}
-                      placeholder="—"
-                      aria-label="Moc w watach"
-                    />
-                    <div className="radios" role="radiogroup" aria-label="Typ oprawy">
-                      {FIXTURE_TYPES.map((t) => (
-                        <label key={t.value} className="radio">
-                          <input
-                            type="radio"
-                            name={`fixture-type-${f.key}`}
-                            checked={f.type === t.value}
-                            onChange={() => updateFixture(f.key, { type: t.value })}
-                          />
-                          {t.label}
-                        </label>
-                      ))}
+                {fixtures.map((f, i) => (
+                  <div key={f.key} className="spec-item form-item">
+                    <div className="spec-item-head">
+                      <span className="tabular">Oprawa {f.suffix || (fixtures.length > 1 ? i + 1 : '')}</span>
+                      <span className="spacer" />
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-icon btn-sm"
+                        onClick={() => setFixtures((list) => list.filter((x) => x.key !== f.key))}
+                        aria-label="Usuń oprawę"
+                      >
+                        <X size={14} strokeWidth={1.75} />
+                      </button>
                     </div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-icon btn-sm"
-                      onClick={() => setFixtures((list) => list.filter((x) => x.key !== f.key))}
-                      aria-label="Usuń oprawę"
-                    >
-                      <X size={14} strokeWidth={1.75} />
-                    </button>
-                    {f.type === 'other' && (
+                    <label className="row-field">
+                      <span>Indeks</span>
                       <input
-                        className="input input-sm fixture-model"
-                        value={f.model}
-                        onChange={(e) => updateFixture(f.key, { model: e.target.value })}
-                        placeholder="Jaki typ? (opcjonalnie)"
-                        maxLength={200}
-                        aria-label="Opis typu oprawy"
+                        className="input input-sm tabular"
+                        value={f.suffix ?? ''}
+                        onChange={(e) => updateFixture(f.key, { suffix: e.target.value || null })}
+                        placeholder="—"
+                        maxLength={5}
                       />
+                    </label>
+                    <label className="row-field">
+                      <span>Faza</span>
+                      <select
+                        className="select select-sm"
+                        value={f.phase ?? ''}
+                        onChange={(e) => updateFixture(f.key, { phase: (e.target.value || null) as Phase | null })}
+                      >
+                        <option value="">—</option>
+                        {PHASES.map((ph) => (
+                          <option key={ph} value={ph}>
+                            {ph}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="row-field">
+                      <span>Moc (W)</span>
+                      <input
+                        className="input input-sm tabular"
+                        type="number"
+                        min={0}
+                        value={f.powerW ?? ''}
+                        onChange={(e) => updateFixture(f.key, { powerW: e.target.value === '' ? null : Number(e.target.value) })}
+                        placeholder="—"
+                      />
+                    </label>
+                    <div className="row-field">
+                      <span>Typ</span>
+                      <div className="radios" role="radiogroup" aria-label="Typ oprawy">
+                        {FIXTURE_TYPES.map((t) => (
+                          <label key={t.value} className="radio">
+                            <input
+                              type="radio"
+                              name={`fixture-type-${f.key}`}
+                              checked={f.type === t.value}
+                              onChange={() => updateFixture(f.key, { type: t.value })}
+                            />
+                            {t.label}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    {f.type === 'other' && (
+                      <label className="row-field">
+                        <span>Opis typu</span>
+                        <input
+                          className="input input-sm"
+                          value={f.model}
+                          onChange={(e) => updateFixture(f.key, { model: e.target.value })}
+                          placeholder="Jaki typ? (opcjonalnie)"
+                          maxLength={200}
+                        />
+                      </label>
                     )}
-                    <div className="fixture-extra">
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Wys. zawieszenia (m)</span>
                         <input
                           className="input input-sm tabular"
@@ -713,7 +720,7 @@ function PointForm({
                           placeholder={mountAuto != null ? `${String(mountAuto).replace('.', ',')} auto` : '—'}
                         />
                       </label>
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Własność</span>
                         <select
                           className="select select-sm"
@@ -728,7 +735,7 @@ function PointForm({
                           ))}
                         </select>
                       </label>
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Barwa (K)</span>
                         <input
                           className="input input-sm tabular"
@@ -739,7 +746,7 @@ function PointForm({
                           placeholder="—"
                         />
                       </label>
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Strumień (lm)</span>
                         <input
                           className="input input-sm tabular"
@@ -750,7 +757,7 @@ function PointForm({
                           placeholder="—"
                         />
                       </label>
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Producent</span>
                         <input
                           className="input input-sm"
@@ -761,7 +768,7 @@ function PointForm({
                           maxLength={200}
                         />
                       </label>
-                      <label className="fixture-field">
+                      <label className="row-field">
                         <span>Typ soczewki</span>
                         <input
                           className="input input-sm"
@@ -771,7 +778,6 @@ function PointForm({
                           maxLength={200}
                         />
                       </label>
-                    </div>
                   </div>
                 ))}
               </div>

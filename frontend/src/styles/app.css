@@ -1847,24 +1847,13 @@ button.tree-row {
   flex-direction: column;
   gap: 6px;
 }
-.fixture-row {
-  display: grid;
-  grid-template-columns: 52px 64px 72px 1fr 28px;
-  gap: 6px;
-  align-items: center;
-}
-.fixture-model {
-  grid-column: 1 / -2;
-}
-.fixture-extra {
-  grid-column: 1 / -2;
-  display: grid;
+/* Oprawa / obwód w formularzu: blok jak na karcie, jedno pole na wiersz (etykieta z lewej, pole z prawej) */
+.form-item {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid var(--border);
 }
-/* jedno pole na wiersz: etykieta z lewej, pole z prawej */
-.fixture-field {
+.row-field {
   display: grid;
   grid-template-columns: 130px 1fr;
   align-items: center;
@@ -1890,10 +1879,6 @@ button.tree-row {
   margin: 0;
   accent-color: var(--text);
 }
-.fixture-head {
-  font-size: 12px;
-  color: var(--text-tertiary);
-}
 
 /* Obwody w panelu szafy */
 .circuits {
@@ -1901,23 +1886,7 @@ button.tree-row {
   flex-direction: column;
   gap: 8px;
 }
-.circuit-row {
-  display: grid;
-  grid-template-columns: 10px 80px 1fr auto 28px 28px;
-  gap: 6px;
-  align-items: center;
-}
-.circuit-row .circuit-swatch {
-  height: 10px;
-}
-.circuit-number .input {
-  width: 100%;
-}
-.circuit-cable {
-  grid-column: 2 / 4;
-}
 .circuit-stats {
-  grid-column: 2 / -1;
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
@@ -2402,4 +2371,9 @@ button.tree-row {
   .print-root .circuit-swatch {
     display: none;
   }
+}
+
+/* Formularz słupa i szafy: jedno pole w wierszu, jak na karcie */
+.panel-form .field-row {
+  grid-template-columns: 1fr;
 }

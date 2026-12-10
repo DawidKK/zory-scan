@@ -304,6 +304,7 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 
 ## 10. Historia zmian
 
+- **2026-12-10:** formularz słupa i szafy: jedno pole w wierszu (też w oprawach i obwodach, każda jako osobny blok), spójnie z kartą.
 - **2026-12-10:** karta słupa i szafy: sekcje zwinięte na start, jak w formularzu.
 - **2026-12-10:** wydruk / PDF karty słupa i szafy, także wielu zaznaczonych słupów (max 150), czarno-biały, jedna karta na stronę.
 
