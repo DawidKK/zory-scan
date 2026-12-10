@@ -24,7 +24,8 @@ import { useNetwork } from '../lib/queries';
 import type { Point } from '../lib/types';
 import { Photo } from './Photo';
 import { PrintButton } from './PrintButton';
-import { SpecList, SpecRow, SpecSection, withUnit } from './Spec';
+import { useOpenSections } from './Fold';
+import { SpecFold, SpecList, SpecRow, withUnit, type OpenSections } from './Spec';
 
 interface Props {
   point: Point;
@@ -36,6 +37,7 @@ interface Props {
 /** Karta słupa: wszystkie dane do przeczytania, bez pól formularza. Edycja przyciskiem „Edytuj”. */
 export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
   const { idx } = useNetwork();
+  const sections = useOpenSections('zs_point_card_sections', [], true); // zawsze start ze zwiniętymi, bez pamiętania
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -64,36 +66,39 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
         </button>
       </header>
 
-      <div className="panel-body">
-        <Photo owner="points" item={point} />
+      {/* panel-form: ten sam układ co formularz edycji (sekcje od krawędzi do krawędzi) */}
+      <div className="panel-form">
+        <div className="panel-body">
+          <Photo owner="points" item={point} />
 
-        {/* Najważniejsze w jednym rzucie oka */}
-        <div className="pole-card">
-          <div className={point.address ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
-            <MapPin size={14} strokeWidth={1.75} />
-            {[point.address ?? 'Brak adresu', point.name.trim()].filter(Boolean).join(' · ')}
-          </div>
-          <div className="stat-tiles">
-            <div className="stat-tile">
-              <div className="stat-tile-label">Oprawy</div>
-              <div className="stat-tile-value">{fx.main}</div>
-              <div className="stat-tile-sub">{fx.sub}</div>
+          {/* Najważniejsze w jednym rzucie oka */}
+          <div className="pole-card">
+            <div className={point.address ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
+              <MapPin size={14} strokeWidth={1.75} />
+              {[point.address ?? 'Brak adresu', point.name.trim()].filter(Boolean).join(' · ')}
             </div>
-            <div className="stat-tile">
-              <div className="stat-tile-label">Fazy</div>
-              <div className="stat-tile-value tabular">{phases}</div>
-            </div>
-            <div className={`stat-tile ${overload ? 'stat-tile-warn' : ''}`}>
-              <div className="stat-tile-label">Zabezpieczenie</div>
-              <div className="stat-tile-value tabular">{circuit?.fuseA != null ? `${circuit.fuseA} A` : '—'}</div>
-              <div className="stat-tile-sub">
-                {overload ? `przeciążenie ${overload.phase}` : circuit ? circuitLabel(circuit) : 'bez obwodu'}
+            <div className="stat-tiles">
+              <div className="stat-tile">
+                <div className="stat-tile-label">Oprawy</div>
+                <div className="stat-tile-value">{fx.main}</div>
+                <div className="stat-tile-sub">{fx.sub}</div>
+              </div>
+              <div className="stat-tile">
+                <div className="stat-tile-label">Fazy</div>
+                <div className="stat-tile-value tabular">{phases}</div>
+              </div>
+              <div className={`stat-tile ${overload ? 'stat-tile-warn' : ''}`}>
+                <div className="stat-tile-label">Zabezpieczenie</div>
+                <div className="stat-tile-value tabular">{circuit?.fuseA != null ? `${circuit.fuseA} A` : '—'}</div>
+                <div className="stat-tile-sub">
+                  {overload ? `przeciążenie ${overload.phase}` : circuit ? circuitLabel(circuit) : 'bez obwodu'}
+                </div>
               </div>
             </div>
           </div>
-        </div>
 
-        <PointSpec point={point} onSelectPoint={onSelectPoint} />
+          <PointSpec point={point} onSelectPoint={onSelectPoint} sections={sections} />
+        </div>
       </div>
 
       <div className="panel-foot">
@@ -114,7 +119,15 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
 }
 
 /** Sekcje karty słupa. Bez onSelectPoint linki są zwykłym tekstem (wydruk). */
-export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoint?: (p: Point) => void }) {
+export function PointSpec({
+  point,
+  onSelectPoint,
+  sections,
+}: {
+  point: Point;
+  onSelectPoint?: (p: Point) => void;
+  sections?: OpenSections;
+}) {
   const { idx, points: allPoints } = useNetwork();
   const circuit = point.circuitId ? idx.circuits.get(point.circuitId) : undefined;
   const stats = circuit ? circuitStats(circuit.id, idx) : null;
@@ -126,9 +139,36 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
   const origin = feedOrigin(point, idx);
   const estimatedCable = origin ? Math.round(distanceMeters(origin, point)) : null;
   const nearest = nearestPoint(point, allPoints, point.id);
+  const fx = fixtureSummary(point.fixtures);
   const mountAuto = autoMountHeight(point.height, point.armHeight);
   const poleType =
     point.poleType === 'other' ? point.poleTypeOther || 'Inny' : POLE_TYPES.find((t) => t.value === point.poleType)?.label;
+
+  const status = point.status === 'planned' ? 'Projektowany' : 'Istniejący';
+  const powerSummary = circuit
+    ? [
+        cabinetLabel(circuit.cabinet),
+        circuitLabel(circuit),
+        parent ? `z ${parent.number ?? '?'}` : 'z szafy',
+        point.cableType ?? circuit.cableType,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : 'Nieprzypisany do obwodu';
+  const poleSummary = [status, point.inventoryId, poleType, withUnit(point.height, 'm')].filter(Boolean).join(' · ');
+  const armSummary = [
+    point.armLength != null && `dł. ${withUnit(point.armLength, 'm')}`,
+    point.armHeight != null && `wys. ${withUnit(point.armHeight, 'm')}`,
+    point.armType,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const locationSummary = [
+    point.address?.split(',')[0].trim(),
+    nearest && `najbliższy ${nearest.point.number ?? pointTitle(nearest.point, idx)} (${formatDistance(nearest.distance)})`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   const link = (p: Point) =>
     onSelectPoint ? (
@@ -141,7 +181,7 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
 
   return (
     <>
-      <SpecSection title="Zasilanie">
+      <SpecFold id="power" title="Zasilanie" summary={powerSummary} sections={sections}>
         {circuit ? (
           <>
             <div className="path">
@@ -169,7 +209,10 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
                 {circuitLabel(circuit)}
                 {circuit.description && ` · ${circuit.description}`}
               </SpecRow>
-              <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">możliwe przeciążenie {overload.phase}</span>}>
+              <SpecRow
+                label="Zabezpieczenie"
+                hint={overload && <span className="spec-warn">możliwe przeciążenie {overload.phase}</span>}
+              >
                 {circuit.fuseA != null && `${circuit.fuseA} A`}
               </SpecRow>
               <SpecRow label="Numer w obwodzie">{point.number && <span className="tabular">{point.number}</span>}</SpecRow>
@@ -184,10 +227,7 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
                   </span>
                 )}
               </SpecRow>
-              <SpecRow
-                label="Kabel – długość"
-                hint={point.cableLength == null && estimatedCable != null && 'szacunek z mapy'}
-              >
+              <SpecRow label="Kabel – długość" hint={point.cableLength == null && estimatedCable != null && 'szacunek z mapy'}>
                 {point.cableLength != null ? withUnit(point.cableLength, 'm') : estimatedCable != null && `≈ ${estimatedCable} m`}
               </SpecRow>
               <SpecRow label="Typ kabla" hint={!point.cableType && circuit.cableType && 'z obwodu'}>
@@ -198,16 +238,20 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
         ) : (
           <p className="spec-note">Słup nie jest przypisany do obwodu. Przypisz go w edycji (sekcja Zasilanie).</p>
         )}
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Oprawy" aside={point.fixtures.length || undefined}>
+      <SpecFold
+        id="fixtures"
+        title="Oprawy"
+        summary={`${fx.main}${fx.sub ? ` · ${fx.sub}` : ''}`}
+        aside={point.fixtures.length || undefined}
+        sections={sections}
+      >
         {point.fixtures.length === 0 && <p className="spec-note">Brak opraw.</p>}
         {point.fixtures.map((f, i) => (
           <div key={f.id} className="spec-item">
             <div className="spec-item-head">
-              <span className="tabular">
-                Oprawa {f.suffix ?? (point.fixtures.length > 1 ? i + 1 : '')}
-              </span>
+              <span className="tabular">Oprawa {f.suffix ?? (point.fixtures.length > 1 ? i + 1 : '')}</span>
               <span className="spec-item-tags tabular">
                 {[f.phase, f.powerW != null ? `${f.powerW} W` : null, f.type ? fixtureTypeText(f) : null]
                   .filter(Boolean)
@@ -226,9 +270,9 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
             </SpecList>
           </div>
         ))}
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Słup">
+      <SpecFold id="pole" title="Słup" summary={poleSummary} sections={sections}>
         <SpecList>
           <SpecRow label="Stan">{point.status === 'planned' ? 'Projektowany' : 'Istniejący'}</SpecRow>
           <SpecRow label="Nr inwentarzowy">{point.inventoryId && <span className="tabular">{point.inventoryId}</span>}</SpecRow>
@@ -236,17 +280,17 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
           <SpecRow label="Wysokość">{withUnit(point.height, 'm')}</SpecRow>
           <SpecRow label="Opis / lokalizacja">{point.name}</SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Wysięgnik">
+      <SpecFold id="arm" title="Wysięgnik" summary={armSummary} sections={sections}>
         <SpecList>
           <SpecRow label="Długość">{withUnit(point.armLength, 'm')}</SpecRow>
           <SpecRow label="Wysokość">{withUnit(point.armHeight, 'm')}</SpecRow>
           <SpecRow label="Typ">{point.armType}</SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Lokalizacja">
+      <SpecFold id="location" title="Lokalizacja" summary={locationSummary} sections={sections}>
         <SpecList>
           <SpecRow label="Adres">{point.address}</SpecRow>
           <SpecRow label="Współrzędne">
@@ -263,13 +307,23 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
             )}
           </SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Treść po skanie">
+      <SpecFold
+        id="content"
+        title="Treść po skanie"
+        summary={point.content?.trim().split('\n')[0] || 'Brak treści'}
+        sections={sections}
+      >
         {point.content ? <p className="spec-text">{point.content}</p> : <p className="spec-note">Brak treści.</p>}
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Szczegóły">
+      <SpecFold
+        id="details"
+        title="Szczegóły"
+        summary={`${point.scanCount} ${point.scanCount === 1 ? 'skan' : 'skanów'} · daty, ID`}
+        sections={sections}
+      >
         <SpecList>
           <SpecRow label="Skany">
             <span className="tabular">{point.scanCount}</span>
@@ -282,7 +336,7 @@ export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoin
             <span className="panel-id">{point.id}</span>
           </SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
     </>
   );
 }

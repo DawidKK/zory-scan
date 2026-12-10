@@ -17,7 +17,8 @@ import { useNetwork } from '../lib/queries';
 import type { Cabinet } from '../lib/types';
 import { Photo } from './Photo';
 import { PrintButton } from './PrintButton';
-import { SpecList, SpecRow, SpecSection } from './Spec';
+import { useOpenSections } from './Fold';
+import { SpecFold, SpecList, SpecRow, type OpenSections } from './Spec';
 
 interface Props {
   cabinet: Cabinet;
@@ -30,6 +31,7 @@ interface Props {
 /** Karta szafy: wszystkie dane do przeczytania, bez pól formularza. Edycja przyciskiem „Edytuj”. */
 export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectCircuit }: Props) {
   const { idx } = useNetwork();
+  const sections = useOpenSections('zs_cabinet_card_sections', [], true); // zawsze start ze zwiniętymi, bez pamiętania
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -58,38 +60,43 @@ export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectC
         </button>
       </header>
 
-      <div className="panel-body">
-        <Photo owner="cabinets" item={cabinet} />
+      {/* panel-form: ten sam układ co formularz edycji (sekcje od krawędzi do krawędzi) */}
+      <div className="panel-form">
+        <div className="panel-body">
+          <Photo owner="cabinets" item={cabinet} />
 
-        <div className="pole-card">
-          <div className={cabinet.address ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
-            <MapPin size={14} strokeWidth={1.75} />
-            {[cabinet.address ?? 'Brak adresu', cabinet.name.trim()].filter(Boolean).join(' · ')}
-          </div>
-          <div className="stat-tiles">
-            <div className={`stat-tile ${overloaded.length ? 'stat-tile-warn' : ''}`}>
-              <div className="stat-tile-label">Obwody</div>
-              <div className="stat-tile-value tabular">{rows.length}</div>
-              <div className="stat-tile-sub tabular">
-                {overloaded.length
-                  ? `przeciążenie: ${overloaded.map((r) => toRoman(r.c.number)).join(', ')}`
-                  : rows.map((r) => toRoman(r.c.number)).join(' · ') || 'brak'}
+          <div className="pole-card">
+            <div className={cabinet.address ? 'pole-card-address' : 'pole-card-address panel-info-muted'}>
+              <MapPin size={14} strokeWidth={1.75} />
+              {[cabinet.address ?? 'Brak adresu', cabinet.name.trim()].filter(Boolean).join(' · ')}
+            </div>
+            <div className="stat-tiles">
+              <div className={`stat-tile ${overloaded.length ? 'stat-tile-warn' : ''}`}>
+                <div className="stat-tile-label">Obwody</div>
+                <div className="stat-tile-value tabular">{rows.length}</div>
+                <div className="stat-tile-sub tabular">
+                  {overloaded.length
+                    ? `przeciążenie: ${overloaded.map((r) => toRoman(r.c.number)).join(', ')}`
+                    : rows.map((r) => toRoman(r.c.number)).join(' · ') || 'brak'}
+                </div>
+              </div>
+              <div className="stat-tile">
+                <div className="stat-tile-label">Słupy</div>
+                <div className="stat-tile-value tabular">{totalPoles}</div>
+                <div className="stat-tile-sub tabular">{totalFixtures} opraw</div>
+              </div>
+              <div className="stat-tile">
+                <div className="stat-tile-label">Moc opraw</div>
+                <div className="stat-tile-value tabular">{formatPower(totalPower)}</div>
+                <div className="stat-tile-sub">
+                  {cabinet.connectionPower ? `przył. ${cabinet.connectionPower}` : 'zainstalowana'}
+                </div>
               </div>
             </div>
-            <div className="stat-tile">
-              <div className="stat-tile-label">Słupy</div>
-              <div className="stat-tile-value tabular">{totalPoles}</div>
-              <div className="stat-tile-sub tabular">{totalFixtures} opraw</div>
-            </div>
-            <div className="stat-tile">
-              <div className="stat-tile-label">Moc opraw</div>
-              <div className="stat-tile-value tabular">{formatPower(totalPower)}</div>
-              <div className="stat-tile-sub">{cabinet.connectionPower ? `przył. ${cabinet.connectionPower}` : 'zainstalowana'}</div>
-            </div>
           </div>
-        </div>
 
-        <CabinetSpec cabinet={cabinet} onDrawCircuit={onDrawCircuit} onSelectCircuit={onSelectCircuit} />
+          <CabinetSpec cabinet={cabinet} onDrawCircuit={onDrawCircuit} onSelectCircuit={onSelectCircuit} sections={sections} />
+        </div>
       </div>
 
       <div className="panel-foot">
@@ -106,8 +113,21 @@ export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectC
 }
 
 /** Sekcje karty szafy. Bez callbacków nie ma przycisków rysowania i zaznaczania (wydruk). */
-export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Props, 'onEdit' | 'onClose'>) {
+export function CabinetSpec({
+  cabinet,
+  onDrawCircuit,
+  onSelectCircuit,
+  sections,
+}: Omit<Props, 'onEdit' | 'onClose'> & { sections?: OpenSections }) {
   const { idx } = useNetwork();
+  const cabinetSummary = [
+    cabinet.name.trim(),
+    OWNERSHIPS.find((o) => o.value === cabinet.ownership)?.label,
+    cabinet.connectionPower,
+    cabinet.clockType,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   const rows = cabinet.circuits.map((c) => {
     const stats = circuitStats(c.id, idx);
     return { c, stats, overload: fuseOverload(stats, c.fuseA) };
@@ -115,7 +135,7 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
 
   return (
     <>
-      <SpecSection title="Szafa">
+      <SpecFold id="cabinet" title="Szafa" summary={cabinetSummary} sections={sections}>
         <SpecList>
           <SpecRow label="Numer">
             <span className="tabular">{cabinet.number}</span>
@@ -126,9 +146,21 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
           <SpecRow label="Moc przyłączeniowa">{cabinet.connectionPower}</SpecRow>
           <SpecRow label="Typ zegara">{cabinet.clockType}</SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Obwody" aside={rows.length || undefined}>
+      <SpecFold
+        id="circuits"
+        title="Obwody"
+        summary={[
+          `${rows.length}`,
+          rows.map((r) => toRoman(r.c.number)).join(' · '),
+          rows.some((r) => r.overload) ? 'przeciążenie' : '',
+        ]
+          .filter(Boolean)
+          .join(' · ')}
+        aside={rows.length || undefined}
+        sections={sections}
+      >
         {rows.length === 0 && <p className="spec-note">Brak obwodów. Dodaj je w edycji.</p>}
         {rows.map(({ c, stats, overload }) => (
           <div key={c.id} className="spec-item">
@@ -150,7 +182,16 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
               )}
             </div>
             <SpecList>
-              <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A</span>}>
+              <SpecRow
+                label="Zabezpieczenie"
+                hint={
+                  overload && (
+                    <span className="spec-warn">
+                      przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A
+                    </span>
+                  )
+                }
+              >
                 {c.fuseA != null && `${c.fuseA} A`}
               </SpecRow>
               <SpecRow label="Kabel obwodu">{c.cableType}</SpecRow>
@@ -176,9 +217,14 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
             </SpecList>
           </div>
         ))}
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Lokalizacja">
+      <SpecFold
+        id="location"
+        title="Lokalizacja"
+        summary={cabinet.address?.split(',')[0].trim() || 'Brak adresu'}
+        sections={sections}
+      >
         <SpecList>
           <SpecRow label="Adres">{cabinet.address}</SpecRow>
           <SpecRow label="Współrzędne">
@@ -187,13 +233,13 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
             </span>
           </SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Notatki">
+      <SpecFold id="notes" title="Notatki" summary={cabinet.notes?.trim().split('\n')[0] || 'Brak notatek'} sections={sections}>
         {cabinet.notes ? <p className="spec-text">{cabinet.notes}</p> : <p className="spec-note">Brak notatek.</p>}
-      </SpecSection>
+      </SpecFold>
 
-      <SpecSection title="Szczegóły">
+      <SpecFold id="details" title="Szczegóły" summary={'Daty, ID'} sections={sections}>
         <SpecList>
           <SpecRow label="Utworzono">{fullDate(cabinet.createdAt)}</SpecRow>
           <SpecRow label="Zmieniono">{fullDate(cabinet.updatedAt)}</SpecRow>
@@ -201,7 +247,7 @@ export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Pr
             <span className="panel-id">{cabinet.id}</span>
           </SpecRow>
         </SpecList>
-      </SpecSection>
+      </SpecFold>
     </>
   );
 }

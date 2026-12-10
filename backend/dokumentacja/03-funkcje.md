@@ -22,7 +22,7 @@ Ołówek przy obwodzie (w panelu szafy albo w zakładce „Sieć”) włącza ry
 ## Karta słupa i szafy
 
 Kliknięcie słupa albo szafy otwiera **kartę**: wszystkie dane do przeczytania, pogrupowane jak w formularzu, a puste pola
-oznaczone „—”. Przycisk **Edytuj** na dole przełącza na formularz, a **Anuluj** wraca do karty bez zapisywania zmian.
+oznaczone „—”. Sekcje są na start **zwinięte**, w nagłówku widać ich skrót; kliknięcie nagłówka rozwija sekcję. Przycisk **Edytuj** na dole przełącza na formularz, a **Anuluj** wraca do karty bez zapisywania zmian.
 Przeciągnięcie pinezki na mapie od razu otwiera formularz, żeby zapisać nowe położenie. Nowy słup i nowa szafa
 otwierają się od razu w formularzu.
 

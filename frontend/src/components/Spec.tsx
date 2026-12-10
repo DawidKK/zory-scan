@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Section, type useOpenSections } from './Fold';
 
 /** Sekcja karty (słupa, szafy): nagłówek i lista „etykieta – wartość”. */
 export function SpecSection({ title, aside, children }: { title: string; aside?: ReactNode; children: ReactNode }) {
@@ -34,3 +35,32 @@ export function SpecRow({ label, children, hint }: { label: string; children?: R
 /** 8.5 → „8,5 m” */
 export const withUnit = (v: number | null | undefined, unit: string) =>
   v == null ? null : `${String(v).replace('.', ',')} ${unit}`;
+
+export type OpenSections = ReturnType<typeof useOpenSections>;
+
+/** Sekcja karty: z `sections` zwijana jak w formularzu (karta w aplikacji), bez nich zawsze rozwinięta (wydruk). */
+export function SpecFold({
+  id,
+  title,
+  summary,
+  aside,
+  sections,
+  children,
+}: {
+  id: string;
+  title: string;
+  summary: string;
+  aside?: ReactNode;
+  sections?: OpenSections;
+  children: ReactNode;
+}) {
+  return sections ? (
+    <Section id={id} title={title} summary={summary || '—'} {...sections}>
+      {children}
+    </Section>
+  ) : (
+    <SpecSection title={title} aside={aside}>
+      {children}
+    </SpecSection>
+  );
+}

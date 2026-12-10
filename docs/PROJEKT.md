@@ -206,7 +206,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   zaznaczonych słupów (15a, 15b), słup bez oprawy dostaje nową. Faza, numer, nr inwentarzowy i topologia są edytowane
   tylko pojedynczo. API: `PATCH /points/bulk`, jedna transakcja. Esc kończy tryb.
 - **Karta zamiast formularza:** kliknięcie słupa lub szafy otwiera kartę do czytania (`PointCard`, `CabinetCard`):
-  wszystkie pola w sekcjach jak w formularzu, puste jako „—”, linki do słupa poprzedzającego, zasilanych dalej
+  wszystkie pola w sekcjach jak w formularzu, puste jako „—”; sekcje zwijane jak w formularzu, przy otwarciu karty
+  zawsze wszystkie zwinięte (ze streszczeniem w nagłówku, stan nie jest pamiętany), na wydruku zawsze rozwinięte; linki do słupa poprzedzającego, zasilanych dalej
   i najbliższego. „Edytuj” (na dole, tam gdzie w formularzu jest „Zapisz”) przełącza na formularz, „Anuluj” wraca
   bez zapisu (formularz montuje się od nowa). Przeciągnięcie pinezki otwiera formularz. Nowy obiekt od razu w formularzu.
 - **Wydruk / PDF kart:** przycisk „PDF” na karcie słupa i szafy oraz „PDF (N)” w edycji wielu słupów (`PrintButton`).
@@ -303,6 +304,7 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 
 ## 10. Historia zmian
 
+- **2026-12-10:** karta słupa i szafy: sekcje zwinięte na start, jak w formularzu.
 - **2026-12-10:** wydruk / PDF karty słupa i szafy, także wielu zaznaczonych słupów (max 150), czarno-biały, jedna karta na stronę.
 
 - **2026-12-09:** słup i szafa otwierają się jako karta do czytania, formularz po kliknięciu „Edytuj” (PoC).
