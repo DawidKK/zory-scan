@@ -29,6 +29,12 @@ otwierają się od razu w formularzu.
 Z karty można też: zmienić zdjęcie (ołówek przy miniaturze), przejść do słupa poprzedzającego, zasilanego dalej
 albo najbliższego, a w karcie szafy rysować obwód i zaznaczyć jego słupy.
 
+### Wydruk i PDF
+
+Przycisk **PDF** na karcie słupa lub szafy otwiera okno drukowania. Wydrukuj kartę albo wybierz „Zapisz jako PDF”.
+Wydruk jest czarno-biały, bez zdjęcia, jedna karta na stronę A4, z tymi samymi sekcjami co karta.
+Kilka słupów naraz: zaznacz je (patrz „Edycja wielu słupów”) i kliknij **PDF (N)** w panelu, najwyżej **150 słupów**.
+
 ## Panel słupa (edycja)
 
 - Na górze **zdjęcie** (miniatura, kliknięcie powiększa) i **karta słupa**: oznaczenie, stan, adres, oprawy, fazy,
@@ -52,6 +58,7 @@ Lokalizacja, Szczegóły. W wierszu obwodu: zabezpieczenie, typ kabla, ołówek 
 Razem można zmienić m.in. typ i moc opraw, własność, producenta, barwę, strumień, typ soczewki, stan, typ i wysokość
 słupa, kabel i wysięgnik. Pole z różnymi wartościami pokazuje „— różne —”, a zapisują się **tylko zmienione pola**.
 Fazy, numery i połączenia zmienia się tylko na pojedynczym słupie.
+Przycisk **PDF (N)** drukuje karty zaznaczonych słupów (najwyżej 150).
 
 ## Zdjęcia
 

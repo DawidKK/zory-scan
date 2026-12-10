@@ -209,6 +209,10 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
   wszystkie pola w sekcjach jak w formularzu, puste jako „—”, linki do słupa poprzedzającego, zasilanych dalej
   i najbliższego. „Edytuj” (na dole, tam gdzie w formularzu jest „Zapisz”) przełącza na formularz, „Anuluj” wraca
   bez zapisu (formularz montuje się od nowa). Przeciągnięcie pinezki otwiera formularz. Nowy obiekt od razu w formularzu.
+- **Wydruk / PDF kart:** przycisk „PDF” na karcie słupa i szafy oraz „PDF (N)” w edycji wielu słupów (`PrintButton`).
+  Druk z przeglądarki (`window.print()`, PDF przez „Zapisz jako PDF”), bez biblioteki i endpointu. Czarno-biały,
+  bez zdjęć i QR, jedna karta na stronę A4, te same sekcje co karta (`PointSpec`, `CabinetSpec`). Limit **150 kart**
+  naraz (tylko UI, eksport nie dotyka API). Kolejność wydruku wg oznaczenia słupa.
 - **Panel słupa (edycja):** na górze karta słupa (oznaczenie, stan, adres, kafelki: oprawy, fazy, zabezpieczenie z ostrzeżeniem,
   skany). Niżej zwijane sekcje ze streszczeniem w nagłówku: Zasilanie, Oprawy, Wysięgnik, Słup, Lokalizacja, Szczegóły. Domyślnie
   rozwinięte są Oprawy; przeglądarka pamięta, co użytkownik rozwija (nowy słup: Zasilanie + Oprawy). Pasek „Zapisz”
@@ -277,6 +281,7 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 | 2026-12-01 | Edycja wielu słupów bez fazy, numeru i topologii; oprawa zmieniana na wszystkich oprawach słupa | fazy na odcinku idą na zmianę L1/L2/L3, numery są unikalne, a zmiana obwodu wymaga walidacji drzewa; prosty model „wszystkie oprawy” pokrywa typowy przypadek (te same oprawy w rzędzie) |
 | 2026-12-07 | Wysokość zawieszenia oprawy: `null` = suma słupa i wysięgnika liczona w UI, zapisujemy tylko ręczne wyjątki | po poprawce wysokości słupa lub wysięgnika oprawy nie mają nieaktualnych kopii sumy; wyjątki są rzadkie |
 | 2026-12-09 | Zdjęcia w Cloudflare R2, upload z przeglądarki przez podpisany link, jedno zdjęcie na słup i szafę (`photo_key`); jeden bucket, folder na rodzaj obiektu | darmowy transfer i 10 GB za darmo; plik nie przechodzi przez backend (512 MB RAM); kolumna zamiast tabeli, bo na razie tylko podmiana zdjęcia; osobny bucket na szafy dałby tylko więcej tokenów i konfiguracji przy tych samych zasadach dostępu |
+| 2026-12-10 | PDF kart przez druk z przeglądarki, nie generator PDF w JS; limit 150 | bez nowej zależności i problemów z polskimi fontami; przeglądarka sama dzieli strony; powyżej ~150 kart przygotowanie wydruku robi się wolne |
 | 2026-11-30 | Typ oprawy jako słownik (LED / sodowa / inne) + opcjonalny opis tylko dla „inne” | raporty wg typu (np. sodowe do wymiany); istniejące opisy przypisane do typu migracją `0004` |
 
 ## 9. Backlog / pomysły
@@ -297,6 +302,8 @@ Zmienne: `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`;
 - Raporty: moc zainstalowana, liczba opraw wg typu, oprawy sodowe do wymiany na LED.
 
 ## 10. Historia zmian
+
+- **2026-12-10:** wydruk / PDF karty słupa i szafy, także wielu zaznaczonych słupów (max 150), czarno-biały, jedna karta na stronę.
 
 - **2026-12-09:** słup i szafa otwierają się jako karta do czytania, formularz po kliknięciu „Edytuj” (PoC).
 

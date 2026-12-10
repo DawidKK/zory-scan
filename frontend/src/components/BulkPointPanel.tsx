@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import { compareNumbers, FIXTURE_OWNERSHIPS, FIXTURE_TYPES, pointTitle, POLE_TYPES } from '../lib/network';
 import { useNetwork } from '../lib/queries';
 import type { BulkPointsInput, FixtureOwnership, FixtureType, Point, PointStatus, PoleType } from '../lib/types';
+import { PRINT_LIMIT, PrintButton } from './PrintButton';
 import { useToast } from './Toast';
 
 interface Props {
@@ -141,6 +142,11 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
 
   const sorted = [...points].sort(
     (a, b) => (a.circuitId ?? '').localeCompare(b.circuitId ?? '') || compareNumbers(a.number, b.number),
+  );
+
+  // Wydruk w kolejności oznaczeń (szafa, obwód, numer), jak na stronie QR
+  const printOrder = [...points].sort(
+    (a, b) => pointTitle(a, idx).localeCompare(pointTitle(b, idx), 'pl', { numeric: true }) || compareNumbers(a.number, b.number),
   );
 
   return (
@@ -377,6 +383,11 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
         </section>
 
         {error && <p className="form-error">{error}</p>}
+        {points.length > PRINT_LIMIT && (
+          <p className="panel-hint panel-hint-tight">
+            PDF: najwyżej <span className="tabular">{PRINT_LIMIT}</span> słupów naraz. Odznacz część.
+          </p>
+        )}
 
         <div className="panel-actions">
           <button className="btn btn-primary" disabled={save.isPending || changed.length === 0}>
@@ -391,6 +402,7 @@ export function BulkPointPanel({ points, onRemove, onClose }: Props) {
               Cofnij
             </button>
           )}
+          <PrintButton points={printOrder} />
         </div>
       </form>
     </aside>

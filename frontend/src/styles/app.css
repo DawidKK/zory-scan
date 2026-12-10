@@ -2319,3 +2319,87 @@ button.tree-row {
   font-weight: 400;
   color: var(--text-secondary);
 }
+
+/* ---------- Wydruk kart (PDF): czarno-biały, jedna karta na stronę A4 ---------- */
+.print-root {
+  display: none;
+}
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+  html,
+  body,
+  #root {
+    height: auto !important;
+    overflow: visible !important;
+    background: #fff !important;
+  }
+  body > :not(.print-root) {
+    display: none !important;
+  }
+  .print-root {
+    /* Tokeny na czerń i biel: sekcje kart same przechodzą na wersję do druku, też w trybie ciemnym */
+    --text: #000;
+    --text-secondary: #000;
+    --text-tertiary: #444;
+    --border: #000;
+    --bg: #fff;
+    --sou-blue-text: #000;
+    --brand-red-text: #000;
+    --brand-teal-text: #000;
+    display: block;
+    color: #000;
+    background: #fff;
+    font-size: 11pt;
+  }
+  .print-sheet + .print-sheet {
+    break-before: page;
+  }
+  .print-sheet {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .print-head {
+    padding-bottom: 8px;
+    border-bottom: 2px solid #000;
+  }
+  .print-kind {
+    display: flex;
+    justify-content: space-between;
+    font-size: 9pt;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .print-title {
+    margin: 2px 0 0;
+    font-size: 18pt;
+    line-height: 1.2;
+  }
+  .print-meta {
+    font-size: 10pt;
+  }
+  .print-root .spec,
+  .print-root .spec-item,
+  .print-root .spec-row {
+    break-inside: avoid;
+  }
+  .print-root .spec-title {
+    color: #000;
+    font-weight: 700;
+  }
+  .print-root .spec-item {
+    border-radius: 0;
+  }
+  .print-root .spec-warn {
+    font-weight: 700;
+  }
+  .print-root .path-node {
+    color: #000; /* wyłączone przyciski drogi zasilania byłyby szare */
+  }
+  .print-root .circuit-swatch {
+    display: none;
+  }
+}

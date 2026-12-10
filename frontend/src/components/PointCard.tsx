@@ -23,6 +23,7 @@ import {
 import { useNetwork } from '../lib/queries';
 import type { Point } from '../lib/types';
 import { Photo } from './Photo';
+import { PrintButton } from './PrintButton';
 import { SpecList, SpecRow, SpecSection, withUnit } from './Spec';
 
 interface Props {
@@ -34,7 +35,7 @@ interface Props {
 
 /** Karta słupa: wszystkie dane do przeczytania, bez pól formularza. Edycja przyciskiem „Edytuj”. */
 export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
-  const { idx, points: allPoints } = useNetwork();
+  const { idx } = useNetwork();
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
@@ -45,27 +46,8 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
   const circuit = point.circuitId ? idx.circuits.get(point.circuitId) : undefined;
   const stats = circuit ? circuitStats(circuit.id, idx) : null;
   const overload = stats && circuit ? fuseOverload(stats, circuit.fuseA) : null;
-  const parent = point.parentId ? idx.points.get(point.parentId) : undefined;
-  const path = circuit ? pathFromCabinet(point, idx).slice(0, -1) : [];
-  const fedNext = idx.children.get(point.id) ?? [];
-  const fedAll = descendants(point.id, idx).size;
-  const origin = feedOrigin(point, idx);
-  const estimatedCable = origin ? Math.round(distanceMeters(origin, point)) : null;
-  const nearest = nearestPoint(point, allPoints, point.id);
   const fx = fixtureSummary(point.fixtures);
   const phases = point.fixtures.some((f) => f.phase) ? point.fixtures.map((f) => f.phase ?? '—').join(' · ') : '—';
-  const mountAuto = autoMountHeight(point.height, point.armHeight);
-  const poleType =
-    point.poleType === 'other' ? point.poleTypeOther || 'Inny' : POLE_TYPES.find((t) => t.value === point.poleType)?.label;
-
-  const link = (p: Point) =>
-    onSelectPoint ? (
-      <button type="button" className="spec-link tabular" onClick={() => onSelectPoint(p)}>
-        {pointTitle(p, idx)}
-      </button>
-    ) : (
-      <span className="tabular">{pointTitle(p, idx)}</span>
-    );
 
   return (
     <aside className="panel" aria-label="Karta słupa">
@@ -111,148 +93,7 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
           </div>
         </div>
 
-        <SpecSection title="Zasilanie">
-          {circuit ? (
-            <>
-              <div className="path">
-                <span className="path-node path-sou">{cabinetLabel(circuit.cabinet)}</span>
-                <span className="path-node path-circuit">{circuitLabel(circuit)}</span>
-                {path.map((p) => (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className="path-node path-link tabular"
-                    onClick={() => onSelectPoint?.(p)}
-                    disabled={!onSelectPoint}
-                  >
-                    {p.number ?? '?'}
-                  </button>
-                ))}
-                <span className="path-node path-current tabular">{point.number ?? '?'}</span>
-              </div>
-              <SpecList>
-                <SpecRow label="Szafa SOU">
-                  {cabinetLabel(circuit.cabinet)}
-                  {circuit.cabinet.name && ` · ${circuit.cabinet.name}`}
-                </SpecRow>
-                <SpecRow label="Obwód">
-                  {circuitLabel(circuit)}
-                  {circuit.description && ` · ${circuit.description}`}
-                </SpecRow>
-                <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">możliwe przeciążenie {overload.phase}</span>}>
-                  {circuit.fuseA != null && `${circuit.fuseA} A`}
-                </SpecRow>
-                <SpecRow label="Numer w obwodzie">{point.number && <span className="tabular">{point.number}</span>}</SpecRow>
-                <SpecRow label="Zasilany z">{parent ? link(parent) : `bezpośrednio z ${cabinetLabel(circuit.cabinet)}`}</SpecRow>
-                <SpecRow label="Zasila dalej">
-                  {fedNext.length > 0 && (
-                    <span className="spec-links">
-                      {fedNext.map((p) => (
-                        <span key={p.id}>{link(p)}</span>
-                      ))}
-                      {fedAll > fedNext.length && <span className="spec-hint">razem {fedAll} słupów w dół linii</span>}
-                    </span>
-                  )}
-                </SpecRow>
-                <SpecRow
-                  label="Kabel – długość"
-                  hint={point.cableLength == null && estimatedCable != null && 'szacunek z mapy'}
-                >
-                  {point.cableLength != null ? withUnit(point.cableLength, 'm') : estimatedCable != null && `≈ ${estimatedCable} m`}
-                </SpecRow>
-                <SpecRow label="Typ kabla" hint={!point.cableType && circuit.cableType && 'z obwodu'}>
-                  {point.cableType ?? circuit.cableType}
-                </SpecRow>
-              </SpecList>
-            </>
-          ) : (
-            <p className="spec-note">Słup nie jest przypisany do obwodu. Przypisz go w edycji (sekcja Zasilanie).</p>
-          )}
-        </SpecSection>
-
-        <SpecSection title="Oprawy" aside={point.fixtures.length || undefined}>
-          {point.fixtures.length === 0 && <p className="spec-note">Brak opraw.</p>}
-          {point.fixtures.map((f, i) => (
-            <div key={f.id} className="spec-item">
-              <div className="spec-item-head">
-                <span className="tabular">
-                  Oprawa {f.suffix ?? (point.fixtures.length > 1 ? i + 1 : '')}
-                </span>
-                <span className="spec-item-tags tabular">
-                  {[f.phase, f.powerW != null ? `${f.powerW} W` : null, f.type ? fixtureTypeText(f) : null]
-                    .filter(Boolean)
-                    .join(' · ') || 'bez parametrów'}
-                </span>
-              </div>
-              <SpecList>
-                <SpecRow label="Wys. zawieszenia" hint={f.mountHeight == null && mountAuto != null && 'słup + wysięgnik'}>
-                  {f.mountHeight != null ? withUnit(f.mountHeight, 'm') : withUnit(mountAuto, 'm')}
-                </SpecRow>
-                <SpecRow label="Własność">{FIXTURE_OWNERSHIPS.find((o) => o.value === f.ownership)?.label}</SpecRow>
-                <SpecRow label="Barwa">{withUnit(f.colorTempK, 'K')}</SpecRow>
-                <SpecRow label="Strumień">{withUnit(f.lumens, 'lm')}</SpecRow>
-                <SpecRow label="Producent">{f.manufacturer}</SpecRow>
-                <SpecRow label="Typ soczewki">{f.lensType}</SpecRow>
-              </SpecList>
-            </div>
-          ))}
-        </SpecSection>
-
-        <SpecSection title="Słup">
-          <SpecList>
-            <SpecRow label="Stan">{point.status === 'planned' ? 'Projektowany' : 'Istniejący'}</SpecRow>
-            <SpecRow label="Nr inwentarzowy">{point.inventoryId && <span className="tabular">{point.inventoryId}</span>}</SpecRow>
-            <SpecRow label="Typ słupa">{poleType}</SpecRow>
-            <SpecRow label="Wysokość">{withUnit(point.height, 'm')}</SpecRow>
-            <SpecRow label="Opis / lokalizacja">{point.name}</SpecRow>
-          </SpecList>
-        </SpecSection>
-
-        <SpecSection title="Wysięgnik">
-          <SpecList>
-            <SpecRow label="Długość">{withUnit(point.armLength, 'm')}</SpecRow>
-            <SpecRow label="Wysokość">{withUnit(point.armHeight, 'm')}</SpecRow>
-            <SpecRow label="Typ">{point.armType}</SpecRow>
-          </SpecList>
-        </SpecSection>
-
-        <SpecSection title="Lokalizacja">
-          <SpecList>
-            <SpecRow label="Adres">{point.address}</SpecRow>
-            <SpecRow label="Współrzędne">
-              <span className="tabular">
-                {fmtCoord(point.lat)}, {fmtCoord(point.lng)}
-              </span>
-            </SpecRow>
-            <SpecRow label="Najbliższy słup">
-              {nearest && (
-                <>
-                  {link(nearest.point)}
-                  <span className="spec-hint tabular"> · {formatDistance(nearest.distance)}</span>
-                </>
-              )}
-            </SpecRow>
-          </SpecList>
-        </SpecSection>
-
-        <SpecSection title="Treść po skanie">
-          {point.content ? <p className="spec-text">{point.content}</p> : <p className="spec-note">Brak treści.</p>}
-        </SpecSection>
-
-        <SpecSection title="Szczegóły">
-          <SpecList>
-            <SpecRow label="Skany">
-              <span className="tabular">{point.scanCount}</span>
-              {point.lastScanAt && <span title={fullDate(point.lastScanAt)}> · ostatni {timeAgo(point.lastScanAt)}</span>}
-            </SpecRow>
-            <SpecRow label="Źródło">{point.source ? 'import z GESUT' : 'dodany ręcznie'}</SpecRow>
-            <SpecRow label="Utworzono">{fullDate(point.createdAt)}</SpecRow>
-            <SpecRow label="Zmieniono">{fullDate(point.updatedAt)}</SpecRow>
-            <SpecRow label="ID">
-              <span className="panel-id">{point.id}</span>
-            </SpecRow>
-          </SpecList>
-        </SpecSection>
+        <PointSpec point={point} onSelectPoint={onSelectPoint} />
       </div>
 
       <div className="panel-foot">
@@ -265,8 +106,183 @@ export function PointCard({ point, onEdit, onClose, onSelectPoint }: Props) {
             <QrCode size={14} strokeWidth={1.75} />
             QR
           </Link>
+          <PrintButton points={[point]} />
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Sekcje karty słupa. Bez onSelectPoint linki są zwykłym tekstem (wydruk). */
+export function PointSpec({ point, onSelectPoint }: { point: Point; onSelectPoint?: (p: Point) => void }) {
+  const { idx, points: allPoints } = useNetwork();
+  const circuit = point.circuitId ? idx.circuits.get(point.circuitId) : undefined;
+  const stats = circuit ? circuitStats(circuit.id, idx) : null;
+  const overload = stats && circuit ? fuseOverload(stats, circuit.fuseA) : null;
+  const parent = point.parentId ? idx.points.get(point.parentId) : undefined;
+  const path = circuit ? pathFromCabinet(point, idx).slice(0, -1) : [];
+  const fedNext = idx.children.get(point.id) ?? [];
+  const fedAll = descendants(point.id, idx).size;
+  const origin = feedOrigin(point, idx);
+  const estimatedCable = origin ? Math.round(distanceMeters(origin, point)) : null;
+  const nearest = nearestPoint(point, allPoints, point.id);
+  const mountAuto = autoMountHeight(point.height, point.armHeight);
+  const poleType =
+    point.poleType === 'other' ? point.poleTypeOther || 'Inny' : POLE_TYPES.find((t) => t.value === point.poleType)?.label;
+
+  const link = (p: Point) =>
+    onSelectPoint ? (
+      <button type="button" className="spec-link tabular" onClick={() => onSelectPoint(p)}>
+        {pointTitle(p, idx)}
+      </button>
+    ) : (
+      <span className="tabular">{pointTitle(p, idx)}</span>
+    );
+
+  return (
+    <>
+      <SpecSection title="Zasilanie">
+        {circuit ? (
+          <>
+            <div className="path">
+              <span className="path-node path-sou">{cabinetLabel(circuit.cabinet)}</span>
+              <span className="path-node path-circuit">{circuitLabel(circuit)}</span>
+              {path.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  className="path-node path-link tabular"
+                  onClick={() => onSelectPoint?.(p)}
+                  disabled={!onSelectPoint}
+                >
+                  {p.number ?? '?'}
+                </button>
+              ))}
+              <span className="path-node path-current tabular">{point.number ?? '?'}</span>
+            </div>
+            <SpecList>
+              <SpecRow label="Szafa SOU">
+                {cabinetLabel(circuit.cabinet)}
+                {circuit.cabinet.name && ` · ${circuit.cabinet.name}`}
+              </SpecRow>
+              <SpecRow label="Obwód">
+                {circuitLabel(circuit)}
+                {circuit.description && ` · ${circuit.description}`}
+              </SpecRow>
+              <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">możliwe przeciążenie {overload.phase}</span>}>
+                {circuit.fuseA != null && `${circuit.fuseA} A`}
+              </SpecRow>
+              <SpecRow label="Numer w obwodzie">{point.number && <span className="tabular">{point.number}</span>}</SpecRow>
+              <SpecRow label="Zasilany z">{parent ? link(parent) : `bezpośrednio z ${cabinetLabel(circuit.cabinet)}`}</SpecRow>
+              <SpecRow label="Zasila dalej">
+                {fedNext.length > 0 && (
+                  <span className="spec-links">
+                    {fedNext.map((p) => (
+                      <span key={p.id}>{link(p)}</span>
+                    ))}
+                    {fedAll > fedNext.length && <span className="spec-hint">razem {fedAll} słupów w dół linii</span>}
+                  </span>
+                )}
+              </SpecRow>
+              <SpecRow
+                label="Kabel – długość"
+                hint={point.cableLength == null && estimatedCable != null && 'szacunek z mapy'}
+              >
+                {point.cableLength != null ? withUnit(point.cableLength, 'm') : estimatedCable != null && `≈ ${estimatedCable} m`}
+              </SpecRow>
+              <SpecRow label="Typ kabla" hint={!point.cableType && circuit.cableType && 'z obwodu'}>
+                {point.cableType ?? circuit.cableType}
+              </SpecRow>
+            </SpecList>
+          </>
+        ) : (
+          <p className="spec-note">Słup nie jest przypisany do obwodu. Przypisz go w edycji (sekcja Zasilanie).</p>
+        )}
+      </SpecSection>
+
+      <SpecSection title="Oprawy" aside={point.fixtures.length || undefined}>
+        {point.fixtures.length === 0 && <p className="spec-note">Brak opraw.</p>}
+        {point.fixtures.map((f, i) => (
+          <div key={f.id} className="spec-item">
+            <div className="spec-item-head">
+              <span className="tabular">
+                Oprawa {f.suffix ?? (point.fixtures.length > 1 ? i + 1 : '')}
+              </span>
+              <span className="spec-item-tags tabular">
+                {[f.phase, f.powerW != null ? `${f.powerW} W` : null, f.type ? fixtureTypeText(f) : null]
+                  .filter(Boolean)
+                  .join(' · ') || 'bez parametrów'}
+              </span>
+            </div>
+            <SpecList>
+              <SpecRow label="Wys. zawieszenia" hint={f.mountHeight == null && mountAuto != null && 'słup + wysięgnik'}>
+                {f.mountHeight != null ? withUnit(f.mountHeight, 'm') : withUnit(mountAuto, 'm')}
+              </SpecRow>
+              <SpecRow label="Własność">{FIXTURE_OWNERSHIPS.find((o) => o.value === f.ownership)?.label}</SpecRow>
+              <SpecRow label="Barwa">{withUnit(f.colorTempK, 'K')}</SpecRow>
+              <SpecRow label="Strumień">{withUnit(f.lumens, 'lm')}</SpecRow>
+              <SpecRow label="Producent">{f.manufacturer}</SpecRow>
+              <SpecRow label="Typ soczewki">{f.lensType}</SpecRow>
+            </SpecList>
+          </div>
+        ))}
+      </SpecSection>
+
+      <SpecSection title="Słup">
+        <SpecList>
+          <SpecRow label="Stan">{point.status === 'planned' ? 'Projektowany' : 'Istniejący'}</SpecRow>
+          <SpecRow label="Nr inwentarzowy">{point.inventoryId && <span className="tabular">{point.inventoryId}</span>}</SpecRow>
+          <SpecRow label="Typ słupa">{poleType}</SpecRow>
+          <SpecRow label="Wysokość">{withUnit(point.height, 'm')}</SpecRow>
+          <SpecRow label="Opis / lokalizacja">{point.name}</SpecRow>
+        </SpecList>
+      </SpecSection>
+
+      <SpecSection title="Wysięgnik">
+        <SpecList>
+          <SpecRow label="Długość">{withUnit(point.armLength, 'm')}</SpecRow>
+          <SpecRow label="Wysokość">{withUnit(point.armHeight, 'm')}</SpecRow>
+          <SpecRow label="Typ">{point.armType}</SpecRow>
+        </SpecList>
+      </SpecSection>
+
+      <SpecSection title="Lokalizacja">
+        <SpecList>
+          <SpecRow label="Adres">{point.address}</SpecRow>
+          <SpecRow label="Współrzędne">
+            <span className="tabular">
+              {fmtCoord(point.lat)}, {fmtCoord(point.lng)}
+            </span>
+          </SpecRow>
+          <SpecRow label="Najbliższy słup">
+            {nearest && (
+              <>
+                {link(nearest.point)}
+                <span className="spec-hint tabular"> · {formatDistance(nearest.distance)}</span>
+              </>
+            )}
+          </SpecRow>
+        </SpecList>
+      </SpecSection>
+
+      <SpecSection title="Treść po skanie">
+        {point.content ? <p className="spec-text">{point.content}</p> : <p className="spec-note">Brak treści.</p>}
+      </SpecSection>
+
+      <SpecSection title="Szczegóły">
+        <SpecList>
+          <SpecRow label="Skany">
+            <span className="tabular">{point.scanCount}</span>
+            {point.lastScanAt && <span title={fullDate(point.lastScanAt)}> · ostatni {timeAgo(point.lastScanAt)}</span>}
+          </SpecRow>
+          <SpecRow label="Źródło">{point.source ? 'import z GESUT' : 'dodany ręcznie'}</SpecRow>
+          <SpecRow label="Utworzono">{fullDate(point.createdAt)}</SpecRow>
+          <SpecRow label="Zmieniono">{fullDate(point.updatedAt)}</SpecRow>
+          <SpecRow label="ID">
+            <span className="panel-id">{point.id}</span>
+          </SpecRow>
+        </SpecList>
+      </SpecSection>
+    </>
   );
 }

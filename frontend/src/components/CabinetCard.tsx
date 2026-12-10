@@ -16,6 +16,7 @@ import {
 import { useNetwork } from '../lib/queries';
 import type { Cabinet } from '../lib/types';
 import { Photo } from './Photo';
+import { PrintButton } from './PrintButton';
 import { SpecList, SpecRow, SpecSection } from './Spec';
 
 interface Props {
@@ -88,93 +89,7 @@ export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectC
           </div>
         </div>
 
-        <SpecSection title="Szafa">
-          <SpecList>
-            <SpecRow label="Numer">
-              <span className="tabular">{cabinet.number}</span>
-            </SpecRow>
-            <SpecRow label="Opis / lokalizacja">{cabinet.name}</SpecRow>
-            <SpecRow label="Własność">{OWNERSHIPS.find((o) => o.value === cabinet.ownership)?.label}</SpecRow>
-            <SpecRow label="Eksploatacja">{OPERATIONS.find((o) => o.value === cabinet.operation)?.label}</SpecRow>
-            <SpecRow label="Moc przyłączeniowa">{cabinet.connectionPower}</SpecRow>
-            <SpecRow label="Typ zegara">{cabinet.clockType}</SpecRow>
-          </SpecList>
-        </SpecSection>
-
-        <SpecSection title="Obwody" aside={rows.length || undefined}>
-          {rows.length === 0 && <p className="spec-note">Brak obwodów. Dodaj je w edycji.</p>}
-          {rows.map(({ c, stats, overload }) => (
-            <div key={c.id} className="spec-item">
-              <div className="spec-item-head">
-                <span className="circuit-swatch" style={{ background: circuitColor(c.number) }} />
-                <span className="tabular">{circuitLabel(c)}</span>
-                <span className="spec-item-tags">{c.description}</span>
-                <span className="spacer" />
-                {onDrawCircuit && (
-                  <button
-                    type="button"
-                    className="btn btn-ghost btn-icon btn-sm"
-                    onClick={() => onDrawCircuit(c.id)}
-                    title="Rysuj obwód na mapie: każde kliknięcie dodaje kolejny słup"
-                    aria-label={`Rysuj obwód ${toRoman(c.number)} na mapie`}
-                  >
-                    <PenLine size={14} strokeWidth={1.75} />
-                  </button>
-                )}
-              </div>
-              <SpecList>
-                <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A</span>}>
-                  {c.fuseA != null && `${c.fuseA} A`}
-                </SpecRow>
-                <SpecRow label="Kabel obwodu">{c.cableType}</SpecRow>
-                <SpecRow label="Słupy / oprawy">
-                  <span className="tabular">
-                    {stats.poles} / {stats.fixtures}
-                  </span>
-                  {onSelectCircuit && stats.poles > 0 && (
-                    <button type="button" className="spec-link spec-link-inline" onClick={() => onSelectCircuit(c.id)}>
-                      zaznacz słupy
-                    </button>
-                  )}
-                </SpecRow>
-                <SpecRow label="Moc">{stats.powerW > 0 && formatPower(stats.powerW)}</SpecRow>
-                <SpecRow label="Fazy">
-                  {stats.powerW > 0 && (
-                    <span className="tabular">{PHASES.map((ph) => `${ph} ${formatPower(stats.phaseW[ph])}`).join(' · ')}</span>
-                  )}
-                </SpecRow>
-                <SpecRow label="Kabel łącznie">
-                  {stats.poles > 0 && `${stats.cableEstimated ? '≈ ' : ''}${Math.round(stats.cableM)} m`}
-                </SpecRow>
-              </SpecList>
-            </div>
-          ))}
-        </SpecSection>
-
-        <SpecSection title="Lokalizacja">
-          <SpecList>
-            <SpecRow label="Adres">{cabinet.address}</SpecRow>
-            <SpecRow label="Współrzędne">
-              <span className="tabular">
-                {fmtCoord(cabinet.lat)}, {fmtCoord(cabinet.lng)}
-              </span>
-            </SpecRow>
-          </SpecList>
-        </SpecSection>
-
-        <SpecSection title="Notatki">
-          {cabinet.notes ? <p className="spec-text">{cabinet.notes}</p> : <p className="spec-note">Brak notatek.</p>}
-        </SpecSection>
-
-        <SpecSection title="Szczegóły">
-          <SpecList>
-            <SpecRow label="Utworzono">{fullDate(cabinet.createdAt)}</SpecRow>
-            <SpecRow label="Zmieniono">{fullDate(cabinet.updatedAt)}</SpecRow>
-            <SpecRow label="ID">
-              <span className="panel-id">{cabinet.id}</span>
-            </SpecRow>
-          </SpecList>
-        </SpecSection>
+        <CabinetSpec cabinet={cabinet} onDrawCircuit={onDrawCircuit} onSelectCircuit={onSelectCircuit} />
       </div>
 
       <div className="panel-foot">
@@ -183,8 +98,110 @@ export function CabinetCard({ cabinet, onEdit, onClose, onDrawCircuit, onSelectC
             <Pencil size={14} strokeWidth={1.75} />
             Edytuj
           </button>
+          <PrintButton cabinets={[cabinet]} />
         </div>
       </div>
     </aside>
+  );
+}
+
+/** Sekcje karty szafy. Bez callbacków nie ma przycisków rysowania i zaznaczania (wydruk). */
+export function CabinetSpec({ cabinet, onDrawCircuit, onSelectCircuit }: Omit<Props, 'onEdit' | 'onClose'>) {
+  const { idx } = useNetwork();
+  const rows = cabinet.circuits.map((c) => {
+    const stats = circuitStats(c.id, idx);
+    return { c, stats, overload: fuseOverload(stats, c.fuseA) };
+  });
+
+  return (
+    <>
+      <SpecSection title="Szafa">
+        <SpecList>
+          <SpecRow label="Numer">
+            <span className="tabular">{cabinet.number}</span>
+          </SpecRow>
+          <SpecRow label="Opis / lokalizacja">{cabinet.name}</SpecRow>
+          <SpecRow label="Własność">{OWNERSHIPS.find((o) => o.value === cabinet.ownership)?.label}</SpecRow>
+          <SpecRow label="Eksploatacja">{OPERATIONS.find((o) => o.value === cabinet.operation)?.label}</SpecRow>
+          <SpecRow label="Moc przyłączeniowa">{cabinet.connectionPower}</SpecRow>
+          <SpecRow label="Typ zegara">{cabinet.clockType}</SpecRow>
+        </SpecList>
+      </SpecSection>
+
+      <SpecSection title="Obwody" aside={rows.length || undefined}>
+        {rows.length === 0 && <p className="spec-note">Brak obwodów. Dodaj je w edycji.</p>}
+        {rows.map(({ c, stats, overload }) => (
+          <div key={c.id} className="spec-item">
+            <div className="spec-item-head">
+              <span className="circuit-swatch" style={{ background: circuitColor(c.number) }} />
+              <span className="tabular">{circuitLabel(c)}</span>
+              <span className="spec-item-tags">{c.description}</span>
+              <span className="spacer" />
+              {onDrawCircuit && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-icon btn-sm"
+                  onClick={() => onDrawCircuit(c.id)}
+                  title="Rysuj obwód na mapie: każde kliknięcie dodaje kolejny słup"
+                  aria-label={`Rysuj obwód ${toRoman(c.number)} na mapie`}
+                >
+                  <PenLine size={14} strokeWidth={1.75} />
+                </button>
+              )}
+            </div>
+            <SpecList>
+              <SpecRow label="Zabezpieczenie" hint={overload && <span className="spec-warn">przeciążenie {overload.phase}: {overload.amps.toFixed(1).replace('.', ',')} A</span>}>
+                {c.fuseA != null && `${c.fuseA} A`}
+              </SpecRow>
+              <SpecRow label="Kabel obwodu">{c.cableType}</SpecRow>
+              <SpecRow label="Słupy / oprawy">
+                <span className="tabular">
+                  {stats.poles} / {stats.fixtures}
+                </span>
+                {onSelectCircuit && stats.poles > 0 && (
+                  <button type="button" className="spec-link spec-link-inline" onClick={() => onSelectCircuit(c.id)}>
+                    zaznacz słupy
+                  </button>
+                )}
+              </SpecRow>
+              <SpecRow label="Moc">{stats.powerW > 0 && formatPower(stats.powerW)}</SpecRow>
+              <SpecRow label="Fazy">
+                {stats.powerW > 0 && (
+                  <span className="tabular">{PHASES.map((ph) => `${ph} ${formatPower(stats.phaseW[ph])}`).join(' · ')}</span>
+                )}
+              </SpecRow>
+              <SpecRow label="Kabel łącznie">
+                {stats.poles > 0 && `${stats.cableEstimated ? '≈ ' : ''}${Math.round(stats.cableM)} m`}
+              </SpecRow>
+            </SpecList>
+          </div>
+        ))}
+      </SpecSection>
+
+      <SpecSection title="Lokalizacja">
+        <SpecList>
+          <SpecRow label="Adres">{cabinet.address}</SpecRow>
+          <SpecRow label="Współrzędne">
+            <span className="tabular">
+              {fmtCoord(cabinet.lat)}, {fmtCoord(cabinet.lng)}
+            </span>
+          </SpecRow>
+        </SpecList>
+      </SpecSection>
+
+      <SpecSection title="Notatki">
+        {cabinet.notes ? <p className="spec-text">{cabinet.notes}</p> : <p className="spec-note">Brak notatek.</p>}
+      </SpecSection>
+
+      <SpecSection title="Szczegóły">
+        <SpecList>
+          <SpecRow label="Utworzono">{fullDate(cabinet.createdAt)}</SpecRow>
+          <SpecRow label="Zmieniono">{fullDate(cabinet.updatedAt)}</SpecRow>
+          <SpecRow label="ID">
+            <span className="panel-id">{cabinet.id}</span>
+          </SpecRow>
+        </SpecList>
+      </SpecSection>
+    </>
   );
 }
